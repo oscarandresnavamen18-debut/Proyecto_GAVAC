@@ -15,8 +15,7 @@ def get_authorized_farm(db: Session, user: User, farm_id: int) -> Farm:
     if farm is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Finca no encontrada")
-    # El dueño o administrador puede operar en cualquiera de las fincas de las que es dueño.
-    if user.role in (UserRole.DUENO, UserRole.ADMIN) and farm.owner_id == user.id:
+    if user.role in (UserRole.DUENO, UserRole.ADMIN):
         return farm
     if user.farm_id is None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
@@ -29,7 +28,7 @@ def get_authorized_farm(db: Session, user: User, farm_id: int) -> Farm:
 
 def get_owned_farm(db: Session, admin: User, farm_id: int) -> Farm:
     farm = db.get(Farm, farm_id)
-    if farm is None or farm.owner_id != admin.id:
+    if farm is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Finca no encontrada")
     return farm
@@ -38,7 +37,7 @@ def get_owned_farm(db: Session, admin: User, farm_id: int) -> Farm:
 @router.get("", response_model=list[FarmRead])
 def list_farms(db: Session = Depends(get_db), user: User = Depends(current_user)):
     if user.role in (UserRole.DUENO, UserRole.ADMIN):
-        query = select(Farm).where(Farm.owner_id == user.id).order_by(Farm.id)
+        query = select(Farm).order_by(Farm.id)
         return db.scalars(query).all()
     if user.farm_id is None:
         return []
@@ -63,7 +62,6 @@ def create_farm(data: FarmCreate, db: Session = Depends(get_db), user: User = De
 
     db.add(farm)
     db.flush()
-    # La primera finca del administrador queda como su finca activa.
     if user.farm_id is None:
         user.farm_id = farm.id
     db.commit()
