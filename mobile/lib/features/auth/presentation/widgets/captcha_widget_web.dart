@@ -109,11 +109,17 @@ class _CaptchaViewState extends State<_CaptchaView> {
       if (event is! html.CustomEvent) return null;
       final dynamic raw = event.detail;
 
+      if (raw == null) return null;
       if (raw is String) {
         final decoded = jsonDecode(raw);
         return decoded is Map<String, dynamic> ? decoded : null;
       }
-      return null;
+      if (raw is Map) {
+        return raw.cast<String, dynamic>();
+      }
+      final jsonStr = jsonEncode(raw);
+      final decoded = jsonDecode(jsonStr);
+      return decoded is Map<String, dynamic> ? decoded : null;
     } catch (_) {
       return null;
     }

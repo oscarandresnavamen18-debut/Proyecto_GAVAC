@@ -100,7 +100,7 @@ def register(data: RegisterIn, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,
                             detail="El correo ya está registrado")
     return TokenOut(
-        access_token=create_access_token(user.id, user.token_version),
+        access_token=create_access_token(user.id, user.token_version or 0),
         role=user.role,
     )
 
@@ -143,7 +143,7 @@ def login(data: LoginIn, db: Session = Depends(get_db)):
             detail="Tu cuenta está desactivada. Contacta al administrador.",
         )
     return TokenOut(
-        access_token=create_access_token(user.id, user.token_version),
+        access_token=create_access_token(user.id, user.token_version or 0),
         role=user.role,
     )
 

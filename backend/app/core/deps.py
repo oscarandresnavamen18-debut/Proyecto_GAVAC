@@ -50,7 +50,7 @@ def current_user(
 
     user = db.get(User, user_id)
 
-    if user is None or token_version != user.token_version:
+    if user is None or token_version != (user.token_version or 0):
         raise unauthorized
 
     if not user.is_active:

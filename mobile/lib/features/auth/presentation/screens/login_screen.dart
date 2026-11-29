@@ -105,8 +105,13 @@ class _LoginScreenState extends State<LoginScreen> {
     } on ApiException catch (error) {
       if (!mounted) return;
       _resetCaptcha?.call();
+      setState(() => _captchaToken = null);
       _showMessage(switch (error.statusCode) {
         0 => 'No se pudo conectar con el servicio. Inténtalo de nuevo.',
+        400 =>
+          error.message.isNotEmpty
+              ? error.message
+              : 'La verificación reCAPTCHA no es válida. Inténtalo de nuevo.',
         401 => 'Correo o contraseña incorrectos.',
         403 => 'Tu cuenta no está activa o no tiene acceso.',
         _ => 'No se pudo iniciar sesión. Inténtalo de nuevo.',

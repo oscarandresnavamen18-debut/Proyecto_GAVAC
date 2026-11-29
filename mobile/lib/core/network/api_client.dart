@@ -13,7 +13,7 @@ class ApiException implements Exception {
 
 class ApiClient {
   static const _defaultProductionUrl =
-      'https://proyectogavac-production.up.railway.app';
+      'https://proyectogavac-production-5d885b13.up.railway.app';
 
   static const _configuredBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
@@ -24,17 +24,7 @@ class ApiClient {
     if (_configuredBaseUrl.isNotEmpty) {
       return _configuredBaseUrl;
     }
-    if (kIsWeb) {
-      final host = Uri.base.host;
-      if (host == 'localhost' || host == '127.0.0.1') {
-        return 'http://localhost:8001';
-      }
-      return _defaultProductionUrl;
-    }
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return _defaultProductionUrl;
-    }
-    return 'http://localhost:8001';
+    return _defaultProductionUrl;
   }
 
   static Future<Map<String, dynamic>> post(

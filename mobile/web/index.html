@@ -80,7 +80,7 @@
           const el = findRecaptchaElement(viewId);
           if (el && window.grecaptcha && window.grecaptcha.render) {
             render(viewId);
-          } else if (attempts++ < 15) {
+          } else if (attempts++ < 50) {
             setTimeout(tryRender, 100);
           }
         }

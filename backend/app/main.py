@@ -1,13 +1,16 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.db import get_db
 from app.routers import (
     alerts, animals, auth, breeding, dashboard, events, exits, farms, health_records, inventory, lots,
     production, reports, social_auth, users,
 )
 
-app = FastAPI(title="Gesti\u00f3n Ganadera API")
+app = FastAPI(title="Gestión Ganadera API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_cors_origins,
@@ -19,8 +22,16 @@ app.add_middleware(
 
 
 @app.get("/health", tags=["Salud"])
-def health():
-    return {"status": "ok", "service": "gestion-ganadera-api"}
+def health(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+        return {"status": "ok", "service": "gestion-ganadera-api", "database": "connected"}
+    except Exception as error:
+        return Response(
+            content=f'{{"status":"error","service":"gestion-ganadera-api","database":"disconnected","detail":"{error}"}}',
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            media_type="application/json",
+        )
 
 
 for router in (
