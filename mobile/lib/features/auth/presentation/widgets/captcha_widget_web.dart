@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 const _siteKey = String.fromEnvironment(
   'RECAPTCHA_SITE_KEY',
-  defaultValue:  "6LezsjguAAAAAMW3e4i_tRi3ILECSCX_3GFSDR-n",
+  defaultValue:  "6LcpyiAuAAAAAGvYdozgsn1XqtQNAOceqFVWQbh7",
 );
 const _viewType = 'gavac-recaptcha-v2';
 
