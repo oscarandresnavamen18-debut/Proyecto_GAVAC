@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import '../../data/models/dueno_models.dart';
 import '../../data/services/dueno_api_service.dart';
 import '../widgets/asignacion_fincas_tab.dart';
@@ -7,6 +8,7 @@ import '../widgets/gestion_administradores_tab.dart';
 import '../widgets/gestion_fincas_dueno_tab.dart';
 import '../widgets/gestion_permisos_tab.dart';
 import '../widgets/gestion_usuarios_dueno_tab.dart';
+import '../../../owner_dashboard/owner_command_center_page.dart';
 
 class _AlwaysMaterialLocalizationsDelegate
     extends LocalizationsDelegate<MaterialLocalizations> {
@@ -27,10 +29,7 @@ class _AlwaysMaterialLocalizationsDelegate
 class DuenoScreen extends StatefulWidget {
   final DuenoRepository repository;
 
-  const DuenoScreen({
-    super.key,
-    this.repository = const DuenoApiService(),
-  });
+  const DuenoScreen({super.key, this.repository = const DuenoApiService()});
 
   @override
   State<DuenoScreen> createState() => _DuenoScreenState();
@@ -97,7 +96,8 @@ class _DuenoScreenState extends State<DuenoScreen> {
     final calcUsers = usuarios.length > summaryBackend.totalUsuarios
         ? usuarios.length
         : summaryBackend.totalUsuarios;
-    final assignedCount = usuarios.where((u) => u.farmIds.isNotEmpty).length +
+    final assignedCount =
+        usuarios.where((u) => u.farmIds.isNotEmpty).length +
         admins.where((a) => a.farmIds.isNotEmpty).length;
 
     setState(() {
@@ -105,7 +105,8 @@ class _DuenoScreenState extends State<DuenoScreen> {
         totalFincas: calcFincas,
         totalAdministradores: calcAdmins,
         totalUsuarios: calcUsers,
-        fincasAsignadasCount: assignedCount > summaryBackend.fincasAsignadasCount
+        fincasAsignadasCount:
+            assignedCount > summaryBackend.fincasAsignadasCount
             ? assignedCount
             : summaryBackend.fincasAsignadasCount,
       );
@@ -156,9 +157,7 @@ class _DuenoScreenState extends State<DuenoScreen> {
               Positioned.fill(
                 child: GestureDetector(
                   onTap: _closeModal,
-                  child: Container(
-                    color: Colors.black.withValues(alpha: 0.5),
-                  ),
+                  child: Container(color: Colors.black.withValues(alpha: 0.5)),
                 ),
               ),
               Center(
@@ -207,8 +206,11 @@ class _DuenoScreenState extends State<DuenoScreen> {
                 color: Colors.white.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Icon(Icons.workspace_premium_outlined,
-                  color: Colors.white, size: 36),
+              child: const Icon(
+                Icons.workspace_premium_outlined,
+                color: Colors.white,
+                size: 36,
+              ),
             ),
             const SizedBox(width: 20),
             Expanded(
@@ -385,6 +387,7 @@ class _DuenoScreenState extends State<DuenoScreen> {
       {'icon': Icons.people_outline, 'label': 'Usuarios'},
       {'icon': Icons.link_outlined, 'label': 'Asignaciones'},
       {'icon': Icons.shield_outlined, 'label': 'Permisos por Módulo'},
+      {'icon': Icons.insights_outlined, 'label': 'Mesa Dueño 10k+'},
     ];
 
     return SingleChildScrollView(
@@ -400,8 +403,10 @@ class _DuenoScreenState extends State<DuenoScreen> {
               borderRadius: BorderRadius.circular(14),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 14,
+                ),
                 decoration: BoxDecoration(
                   color: isSelected ? primaryColor : cardColor,
                   borderRadius: BorderRadius.circular(14),
@@ -429,8 +434,9 @@ class _DuenoScreenState extends State<DuenoScreen> {
                       tab['label'] as String,
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 14,
-                        fontWeight:
-                            isSelected ? FontWeight.w800 : FontWeight.w600,
+                        fontWeight: isSelected
+                            ? FontWeight.w800
+                            : FontWeight.w600,
                         color: isSelected ? Colors.white : primaryColor,
                       ),
                     ),
@@ -477,11 +483,20 @@ class _DuenoScreenState extends State<DuenoScreen> {
           onRefresh: _loadAllData,
         );
       case 4:
-      default:
         return GestionPermisosTab(
           repository: widget.repository,
           usuarios: _usuarios,
           onRefresh: _loadAllData,
+        );
+      case 5:
+        return const OwnerCommandCenterPage();
+      default:
+        return GestionAdministradoresTab(
+          repository: widget.repository,
+          fincas: _fincas,
+          onRefresh: _loadAllData,
+          onOpenModal: _openModal,
+          onCloseModal: _closeModal,
         );
     }
   }
