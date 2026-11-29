@@ -64,6 +64,8 @@ class AuthApiService implements AuthRepository {
 
   static const _base = '/api/v1/auth';
 
+  static String _normalizeEmail(String email) => email.trim().toLowerCase();
+
   String get _token {
     final token = AppSession.accessToken;
     if (token == null || token.isEmpty) {
@@ -82,9 +84,9 @@ class AuthApiService implements AuthRepository {
     String? captchaToken,
   }) async => AuthResult.fromJson(
     await ApiClient.post('$_base/login', {
-      'email': email,
-      'password': password,
-      if (captchaToken != null) 'captcha_token': captchaToken,
+      'email': _normalizeEmail(email),
+      'password': password.trim(),
+      if (captchaToken != null) 'captcha_token': captchaToken.trim(),
     }),
   );
 
@@ -97,10 +99,10 @@ class AuthApiService implements AuthRepository {
     int? farmId,
   }) async => AuthResult.fromJson(
     await ApiClient.post('$_base/register', {
-      'nombre': nombre,
-      'email': email,
-      'password': password,
-      'role': role,
+      'nombre': nombre.trim(),
+      'email': _normalizeEmail(email),
+      'password': password.trim(),
+      'role': role.trim(),
       if (farmId != null) 'farm_id': farmId,
     }),
   );
@@ -111,8 +113,10 @@ class AuthApiService implements AuthRepository {
           .cast<Map<String, dynamic>>();
 
   @override
-  Future<void> requestPasswordReset(String email) =>
-      ApiClient.postAction('$_base/password-reset/request', {'email': email});
+  Future<void> requestPasswordReset(String email) => ApiClient.postAction(
+    '$_base/password-reset/request',
+    {'email': _normalizeEmail(email)},
+  );
 
   @override
   Future<void> confirmPasswordReset({
@@ -120,9 +124,9 @@ class AuthApiService implements AuthRepository {
     required String code,
     required String newPassword,
   }) => ApiClient.postAction('$_base/password-reset/confirm', {
-    'email': email,
-    'code': code,
-    'new_password': newPassword,
+    'email': _normalizeEmail(email),
+    'code': code.trim(),
+    'new_password': newPassword.trim(),
   });
 
   @override
@@ -135,7 +139,7 @@ class AuthApiService implements AuthRepository {
   @override
   Future<void> requestAlternateEmail(String email) => ApiClient.postAction(
     '$_base/alternate-email/request',
-    {'email': email},
+    {'email': _normalizeEmail(email)},
     token: _token,
   );
 
@@ -143,7 +147,7 @@ class AuthApiService implements AuthRepository {
   Future<AlternateEmailStatus> confirmAlternateEmail(String code) async =>
       AlternateEmailStatus.fromJson(
         await ApiClient.post('$_base/alternate-email/confirm', {
-          'code': code,
+          'code': code.trim(),
         }, token: _token),
       );
 }
