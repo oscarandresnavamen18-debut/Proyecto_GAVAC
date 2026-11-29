@@ -24,17 +24,7 @@ class ApiClient {
     if (_configuredBaseUrl.isNotEmpty) {
       return _configuredBaseUrl;
     }
-    if (kIsWeb) {
-      final host = Uri.base.host;
-      if (host == 'localhost' || host == '127.0.0.1') {
-        return 'http://localhost:8001';
-      }
-      return _defaultProductionUrl;
-    }
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return _defaultProductionUrl;
-    }
-    return 'http://localhost:8001';
+    return _defaultProductionUrl;
   }
 
   static Future<Map<String, dynamic>> post(
