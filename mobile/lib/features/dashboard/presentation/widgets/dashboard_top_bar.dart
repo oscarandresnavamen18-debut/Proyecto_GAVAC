@@ -1,4 +1,5 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/session/app_session.dart';
 import '../../../../core/theme/gavac_colors.dart';
@@ -17,7 +18,6 @@ class DashboardTopBar extends StatelessWidget {
 
   final bool isCompact;
   final int alertCount;
-  // Hay al menos una alarma de gravedad alta (contador en rojo).
   final bool hasHighAlert;
   final VoidCallback? onAlerts;
   final VoidCallback? onToggleSidebar;
@@ -41,7 +41,7 @@ class DashboardTopBar extends StatelessWidget {
         : 'Usuario';
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: isCompact ? 8 : 32,
+        horizontal: isCompact ? 16 : 32,
         vertical: 12,
       ),
       decoration: const BoxDecoration(
@@ -62,15 +62,15 @@ class DashboardTopBar extends StatelessWidget {
               onPressed: onToggleSidebar,
               icon: const Icon(Icons.menu, color: GavacColors.primary, size: 24),
             ),
-          SizedBox(width: isCompact ? 4 : 16),
+          SizedBox(width: isCompact ? 8 : 16),
           Expanded(
             child: Text(
               'Panel Principal',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: GoogleFonts.plusJakartaSans(
                 fontSize: isCompact ? 18 : 20,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
                 color: GavacColors.textPrimary,
               ),
             ),
@@ -98,13 +98,13 @@ class DashboardTopBar extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(width: isCompact ? 4 : 16),
+          SizedBox(width: isCompact ? 8 : 16),
           CircleAvatar(
             radius: 18,
             backgroundColor: GavacColors.primary,
             child: Text(
               initials(AppSession.userName),
-              style: const TextStyle(
+              style: GoogleFonts.plusJakartaSans(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
                 fontSize: 13,
@@ -118,7 +118,7 @@ class DashboardTopBar extends StatelessWidget {
                 userName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
                   color: GavacColors.textPrimary,

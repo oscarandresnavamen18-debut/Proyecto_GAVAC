@@ -1,9 +1,26 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/gavac_colors.dart';
 import '../../../../core/session/app_session.dart';
 import '../../data/models/finca_model.dart';
 import '../../data/services/admin_api_service.dart';
+
+class _AlwaysMaterialLocalizationsDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
+  const _AlwaysMaterialLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) async {
+    return const DefaultMaterialLocalizations();
+  }
+
+  @override
+  bool shouldReload(_AlwaysMaterialLocalizationsDelegate old) => false;
+}
 
 class GestionFincasAdminScreen extends StatefulWidget {
   const GestionFincasAdminScreen({super.key});
@@ -50,8 +67,15 @@ class _GestionFincasAdminScreenState extends State<GestionFincasAdminScreen> {
 
   void _mostrarMensaje(String mensaje) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(mensaje)));
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(mensaje, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+          backgroundColor: GavacColors.primary,
+        ),
+      );
+    }
   }
 
   Future<void> _activarFinca(AdminFincaModel finca) async {
@@ -78,85 +102,106 @@ class _GestionFincasAdminScreenState extends State<GestionFincasAdminScreen> {
 
     showDialog<void>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text(fincaToEdit == null ? 'Nueva Finca' : 'Editar Finca'),
-          content: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: nombreController,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre de la Finca',
-                    hintText: 'Ej. Hato San José',
-                  ),
-                  validator: (v) => v == null || v.trim().isEmpty
-                      ? 'El nombre es obligatorio'
-                      : null,
+      useRootNavigator: false,
+      builder: (dialogContext) => Localizations(
+        locale: const Locale('es', 'CO'),
+        delegates: const [
+          _AlwaysMaterialLocalizationsDelegate(),
+          DefaultWidgetsLocalizations.delegate,
+        ],
+        child: Material(
+          type: MaterialType.transparency,
+          child: StatefulBuilder(
+            builder: (context, setDialogState) => AlertDialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              title: Text(
+                fincaToEdit == null ? 'Nueva Finca' : 'Editar Finca',
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.w800,
+                  color: GavacColors.primary,
                 ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: ubicacionController,
-                  decoration: const InputDecoration(
-                    labelText: 'Ubicación',
-                    hintText: 'Ej. Vereda El Silencio, Meta',
+              ),
+              content: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextFormField(
+                      controller: nombreController,
+                      decoration: const InputDecoration(
+                        labelText: 'Nombre de la Finca *',
+                        hintText: 'Ej. Hato San José',
+                        prefixIcon: Icon(Icons.agriculture_outlined),
+                      ),
+                      validator: (v) => v == null || v.trim().isEmpty
+                          ? 'El nombre es obligatorio'
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: ubicacionController,
+                      decoration: const InputDecoration(
+                        labelText: 'Ubicación *',
+                        hintText: 'Ej. Vereda El Silencio, Meta',
+                        prefixIcon: Icon(Icons.location_on_outlined),
+                      ),
+                      validator: (v) => v == null || v.trim().isEmpty
+                          ? 'La ubicación es obligatoria'
+                          : null,
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: guardando ? null : () => Navigator.pop(dialogContext),
+                  child: const Text('Cancelar'),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: GavacColors.primary,
+                    foregroundColor: Colors.white,
                   ),
-                  validator: (v) => v == null || v.trim().isEmpty
-                      ? 'La ubicación es obligatoria'
-                      : null,
+                  onPressed: guardando
+                      ? null
+                      : () async {
+                          if (!formKey.currentState!.validate()) return;
+                          setDialogState(() => guardando = true);
+                          try {
+                            final nombre = nombreController.text.trim();
+                            final ubicacion = ubicacionController.text.trim();
+                            if (fincaToEdit == null) {
+                              await AdminApiService.crearFinca(nombre, ubicacion);
+                            } else {
+                              await AdminApiService.editarFinca(
+                                fincaToEdit.id,
+                                nombre,
+                                ubicacion,
+                              );
+                              if (fincaToEdit.id == AppSession.farmId) {
+                                AppSession.farmName = nombre;
+                              }
+                            }
+                            if (dialogContext.mounted) {
+                              Navigator.pop(dialogContext);
+                            }
+                            _mostrarMensaje(
+                              fincaToEdit == null
+                                  ? 'Finca creada exitosamente'
+                                  : 'Finca actualizada',
+                            );
+                            await _cargarFincas();
+                          } catch (error) {
+                            setDialogState(() => guardando = false);
+                            _mostrarMensaje(error.toString());
+                          }
+                        },
+                  child: Text(fincaToEdit == null ? 'Guardar Finca' : 'Actualizar'),
                 ),
               ],
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: guardando ? null : () => Navigator.pop(dialogContext),
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: GavacColors.primary,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: guardando
-                  ? null
-                  : () async {
-                      if (!formKey.currentState!.validate()) return;
-                      setDialogState(() => guardando = true);
-                      try {
-                        final nombre = nombreController.text.trim();
-                        final ubicacion = ubicacionController.text.trim();
-                        if (fincaToEdit == null) {
-                          await AdminApiService.crearFinca(nombre, ubicacion);
-                        } else {
-                          await AdminApiService.editarFinca(
-                            fincaToEdit.id,
-                            nombre,
-                            ubicacion,
-                          );
-                          if (fincaToEdit.id == AppSession.farmId) {
-                            AppSession.farmName = nombre;
-                          }
-                        }
-                        if (dialogContext.mounted) {
-                          Navigator.pop(dialogContext);
-                        }
-                        _mostrarMensaje(
-                          fincaToEdit == null
-                              ? 'Finca creada exitosamente'
-                              : 'Finca actualizada',
-                        );
-                        await _cargarFincas();
-                      } catch (error) {
-                        setDialogState(() => guardando = false);
-                        _mostrarMensaje(error.toString());
-                      }
-                    },
-              child: Text(fincaToEdit == null ? 'Guardar' : 'Actualizar'),
-            ),
-          ],
         ),
       ),
     );
@@ -171,7 +216,7 @@ class _GestionFincasAdminScreenState extends State<GestionFincasAdminScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_error!, textAlign: TextAlign.center),
+            Text(_error!, textAlign: TextAlign.center, style: GoogleFonts.plusJakartaSans()),
             const SizedBox(height: 12),
             OutlinedButton(
               onPressed: _cargarFincas,
@@ -182,7 +227,12 @@ class _GestionFincasAdminScreenState extends State<GestionFincasAdminScreen> {
       );
     }
     if (fincas.isEmpty) {
-      return const Center(child: Text('Aún no hay fincas registradas.'));
+      return Center(
+        child: Text(
+          'Aún no hay fincas registradas.',
+          style: GoogleFonts.plusJakartaSans(color: GavacColors.textMuted, fontSize: 14),
+        ),
+      );
     }
     return RefreshIndicator(
       onRefresh: _cargarFincas,
@@ -193,25 +243,21 @@ class _GestionFincasAdminScreenState extends State<GestionFincasAdminScreen> {
           final esActiva = finca.id == AppSession.farmId;
           return Card(
             margin: const EdgeInsets.only(bottom: 12),
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
             child: ListTile(
               contentPadding: const EdgeInsets.all(16),
               leading: CircleAvatar(
                 backgroundColor: esActiva
-                    ? Colors.green[100]
-                    : Colors.grey[200],
+                    ? const Color(0xFFECFDF5)
+                    : const Color(0xFFF1F5F9),
                 child: Icon(
                   Icons.agriculture,
-                  color: esActiva ? GavacColors.primary : Colors.grey,
+                  color: esActiva ? GavacColors.primary : GavacColors.textMuted,
                 ),
               ),
               title: Text(
                 finca.nombre,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.w700,
                   fontSize: 16,
                 ),
               ),
@@ -221,17 +267,23 @@ class _GestionFincasAdminScreenState extends State<GestionFincasAdminScreen> {
                   const SizedBox(height: 4),
                   Text(
                     'Ubicación: ${finca.ubicacion.isEmpty ? 'Sin ubicación' : finca.ubicacion}',
-                    style: const TextStyle(color: Colors.grey),
+                    style: GoogleFonts.plusJakartaSans(color: GavacColors.textSecondary, fontSize: 13),
                   ),
                   if (esActiva) ...[
-                    const SizedBox(height: 4),
-                    Chip(
-                      label: const Text('Finca activa'),
-                      backgroundColor: Colors.green[50],
-                      labelStyle: TextStyle(
-                        color: Colors.green[700],
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFECFDF5),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        'Finca activa',
+                        style: GoogleFonts.plusJakartaSans(
+                          color: const Color(0xFF059669),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ],
@@ -241,7 +293,7 @@ class _GestionFincasAdminScreenState extends State<GestionFincasAdminScreen> {
                 spacing: 4,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.edit_outlined, color: Colors.blue),
+                    icon: const Icon(Icons.edit_outlined, color: Color(0xFF2563EB)),
                     onPressed: () => _showFincaDialog(fincaToEdit: finca),
                     tooltip: 'Editar Finca',
                   ),
@@ -279,7 +331,10 @@ class _GestionFincasAdminScreenState extends State<GestionFincasAdminScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Gestión de Fincas'),
+        title: Text(
+          'Gestión de Fincas',
+          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+        ),
         backgroundColor: GavacColors.primary,
         foregroundColor: Colors.white,
       ),
@@ -300,10 +355,7 @@ class _GestionFincasAdminScreenState extends State<GestionFincasAdminScreen> {
                     onChanged: (val) => setState(() => _searchQuery = val),
                     decoration: InputDecoration(
                       hintText: 'Consultar fincas por nombre o ubicación...',
-                      prefixIcon: const Icon(Icons.search),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      prefixIcon: const Icon(Icons.search, color: GavacColors.primary),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 12,
@@ -313,19 +365,8 @@ class _GestionFincasAdminScreenState extends State<GestionFincasAdminScreen> {
                 ),
                 ElevatedButton.icon(
                   onPressed: () => _showFincaDialog(),
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(Icons.add, size: 18),
                   label: const Text('Nueva Finca'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: GavacColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 16,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
                 ),
               ],
             ),

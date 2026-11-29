@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gestion_ganadera/features/insumos/data/services/inventory_api_service.dart';
 import 'package:gestion_ganadera/features/insumos/presentation/screens/inventario_screen.dart';

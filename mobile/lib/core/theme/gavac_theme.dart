@@ -1,37 +1,10 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'gavac_colors.dart';
 
 class GavacTheme {
   static ThemeData get lightTheme {
-    ThemeData.light().textTheme.copyWith(
-      displayLarge: const TextStyle(
-        fontSize: 32,
-        fontWeight: FontWeight.w900,
-        color: GavacColors.textPrimary,
-      ),
-      headlineLarge: const TextStyle(
-        fontSize: 24,
-        fontWeight: FontWeight.w700,
-        color: GavacColors.textPrimary,
-      ),
-      titleLarge: const TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.w700,
-        color: GavacColors.textPrimary,
-      ),
-      bodyLarge: const TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w500,
-        color: GavacColors.textPrimary,
-      ),
-      bodyMedium: const TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        color: GavacColors.textSecondary,
-      ),
-    );
-
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
@@ -39,7 +12,7 @@ class GavacTheme {
       scaffoldBackgroundColor: GavacColors.background,
       colorScheme: const ColorScheme.light(
         primary: GavacColors.primary,
-        secondary: GavacColors.accent,
+        secondary: GavacColors.primaryLight,
         surface: GavacColors.surface,
         error: GavacColors.dangerText,
         onPrimary: Colors.white,
@@ -47,16 +20,68 @@ class GavacTheme {
         onSurface: GavacColors.textPrimary,
         onError: Colors.white,
       ),
+      textTheme: TextTheme(
+        displayLarge: GoogleFonts.plusJakartaSans(
+          fontSize: 32,
+          fontWeight: FontWeight.w900,
+          color: GavacColors.textPrimary,
+        ),
+        headlineLarge: GoogleFonts.plusJakartaSans(
+          fontSize: 24,
+          fontWeight: FontWeight.w800,
+          color: GavacColors.textPrimary,
+        ),
+        titleLarge: GoogleFonts.plusJakartaSans(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: GavacColors.textPrimary,
+        ),
+        bodyLarge: GoogleFonts.plusJakartaSans(
+          fontSize: 16,
+          fontWeight: FontWeight.w500,
+          color: GavacColors.textPrimary,
+        ),
+        bodyMedium: GoogleFonts.plusJakartaSans(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: GavacColors.textSecondary,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: GavacColors.surface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: GavacColors.border),
+        ),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: GavacColors.primary,
           foregroundColor: Colors.white,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.plusJakartaSans(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: GavacColors.primary,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          side: const BorderSide(color: GavacColors.primary, width: 1.5),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          textStyle: GoogleFonts.plusJakartaSans(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -67,15 +92,15 @@ class GavacTheme {
           vertical: 16,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: GavacColors.border, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: GavacColors.border, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: GavacColors.primary, width: 2),
         ),
       ),
@@ -98,43 +123,54 @@ class GavacTheme {
         onSurface: Color(0xFFF1F5F9),
         onError: Colors.white,
       ),
-      textTheme: const TextTheme(
-        displayLarge: TextStyle(
+      textTheme: TextTheme(
+        displayLarge: GoogleFonts.plusJakartaSans(
           fontSize: 32,
           fontWeight: FontWeight.w900,
-          color: Color(0xFFF1F5F9),
+          color: const Color(0xFFF1F5F9),
         ),
-        headlineLarge: TextStyle(
+        headlineLarge: GoogleFonts.plusJakartaSans(
           fontSize: 24,
-          fontWeight: FontWeight.w700,
-          color: Color(0xFFF1F5F9),
+          fontWeight: FontWeight.w800,
+          color: const Color(0xFFF1F5F9),
         ),
-        titleLarge: TextStyle(
+        titleLarge: GoogleFonts.plusJakartaSans(
           fontSize: 18,
           fontWeight: FontWeight.w700,
-          color: Color(0xFFF1F5F9),
+          color: const Color(0xFFF1F5F9),
         ),
-        bodyLarge: TextStyle(
+        bodyLarge: GoogleFonts.plusJakartaSans(
           fontSize: 16,
           fontWeight: FontWeight.w500,
-          color: Color(0xFFF1F5F9),
+          color: const Color(0xFFF1F5F9),
         ),
-        bodyMedium: TextStyle(
+        bodyMedium: GoogleFonts.plusJakartaSans(
           fontSize: 14,
           fontWeight: FontWeight.w500,
-          color: Color(0xFFCBD5E1),
+          color: const Color(0xFFCBD5E1),
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: const Color(0xFF1E293B),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: Color(0xFF334155)),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: GavacColors.accent,
+          backgroundColor: GavacColors.primaryLight,
           foregroundColor: Colors.white,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.plusJakartaSans(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -145,16 +181,16 @@ class GavacTheme {
           vertical: 16,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: Color(0xFF334155), width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: Color(0xFF334155), width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: GavacColors.accent, width: 2),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: GavacColors.primaryLight, width: 2),
         ),
       ),
     );

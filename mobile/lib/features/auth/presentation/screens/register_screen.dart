@@ -1,4 +1,5 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/gavac_colors.dart';
@@ -49,7 +50,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   static const String appName = 'GAVAC';
   static const String appSlogan =
-      'Únete a la revolución\nde la gestión ganadera.';
+      'Tecnología inteligente\npara la gestión del campo.';
 
   bool get _isDarkMode => Theme.of(context).brightness == Brightness.dark;
   Color get _formBackground =>
@@ -57,11 +58,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Color get _formText =>
       _isDarkMode ? const Color(0xFFF1F5F9) : GavacColors.textPrimary;
   Color get _mutedText =>
-      _isDarkMode ? const Color(0xFFCBD5E1) : const Color(0xFF757575);
+      _isDarkMode ? const Color(0xFFCBD5E1) : GavacColors.textSecondary;
   Color get _fieldBackground =>
       _isDarkMode ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);
-  Color get _fieldBorder =>
-      _isDarkMode ? const Color(0xFF334155) : const Color(0xFFD1D5DB);
 
   @override
   void dispose() {
@@ -141,7 +140,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void _showMessage(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: GavacColors.primary),
+      SnackBar(
+        content: Text(message, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+        backgroundColor: GavacColors.primary,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
     );
   }
 
@@ -156,17 +160,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   List<Widget> _buildFormFields(bool isDesktop) {
-    final spacing = isDesktop ? 20.0 : 16.0;
+    final spacing = isDesktop ? 18.0 : 14.0;
     return [
       _buildTextField(
-        'Nombre completo',
+        'Nombre completo *',
         'Ingresa tu nombre completo',
         _nombreController,
         Icons.person_outline,
       ),
       SizedBox(height: spacing),
       _buildTextField(
-        'Correo electrónico',
+        'Correo electrónico *',
         'correo@ejemplo.com',
         _emailController,
         Icons.email_outlined,
@@ -174,10 +178,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ),
       SizedBox(height: spacing),
       Text(
-        'Tipo de usuario',
-        style: TextStyle(
+        'Tipo de usuario *',
+        style: GoogleFonts.plusJakartaSans(
           fontSize: 14,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           color: _formText,
         ),
       ),
@@ -186,30 +190,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
         initialValue: _selectedRole,
         isExpanded: true,
         dropdownColor: _formBackground,
-        style: TextStyle(color: _formText, fontSize: 15),
+        style: GoogleFonts.plusJakartaSans(color: _formText, fontSize: 15, fontWeight: FontWeight.w600),
         decoration: InputDecoration(
-          prefixIcon: Icon(_selectedRole.icon, color: _mutedText),
+          prefixIcon: Icon(_selectedRole.icon, color: GavacColors.primary),
           filled: true,
           fillColor: _fieldBackground,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: _fieldBorder),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: _fieldBorder),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(
-              color: GavacColors.primary,
-              width: 2,
-            ),
-          ),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 16,
-          ),
         ),
         items: [
           for (final type in RegisterUserType.values)
@@ -231,10 +216,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (_selectedRole != RegisterUserType.admin) ...[
         SizedBox(height: spacing),
         Text(
-          'Finca Asignada',
-          style: TextStyle(
+          'Finca Asignada *',
+          style: GoogleFonts.plusJakartaSans(
             fontSize: 14,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
             color: _formText,
           ),
         ),
@@ -243,37 +228,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ? const Center(child: CircularProgressIndicator())
             : _farms.isEmpty
                 ? const Text(
-                    'No hay fincas registradas. El administrador debe crear una finca primero.',
-                    style: TextStyle(color: Colors.red, fontSize: 13),
+                    'No hay fincas registradas aún. El administrador debe crear una finca primero.',
+                    style: TextStyle(color: Colors.redAccent, fontSize: 13),
                   )
                 : DropdownButtonFormField<int>(
                     initialValue: _selectedFarmId,
                     isExpanded: true,
                     dropdownColor: _formBackground,
-                    style: TextStyle(color: _formText, fontSize: 15),
+                    style: GoogleFonts.plusJakartaSans(color: _formText, fontSize: 15, fontWeight: FontWeight.w600),
                     decoration: InputDecoration(
-                      prefixIcon: Icon(Icons.agriculture_outlined, color: _mutedText),
+                      prefixIcon: const Icon(Icons.agriculture_outlined, color: GavacColors.primary),
                       filled: true,
                       fillColor: _fieldBackground,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: _fieldBorder),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: _fieldBorder),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                          color: GavacColors.primary,
-                          width: 2,
-                        ),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 16,
-                      ),
                     ),
                     items: [
                       for (final farm in _farms)
@@ -290,14 +256,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ],
       SizedBox(height: spacing),
       _buildPasswordField(
-        'Contraseña',
+        'Contraseña *',
         _passwordController,
         _obscurePassword,
         () => setState(() => _obscurePassword = !_obscurePassword),
       ),
       SizedBox(height: spacing),
       _buildPasswordField(
-        'Confirmar contraseña',
+        'Confirmar contraseña *',
         _confirmPasswordController,
         _obscureConfirmPassword,
         () => setState(
@@ -327,37 +293,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Crear Cuenta',
-                        style: TextStyle(
-                          fontSize: 36,
+                        'Crear Cuenta en GAVAC',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 32,
                           fontWeight: FontWeight.w800,
                           color: _isDarkMode
                               ? const Color(0xFFB7D8CC)
                               : GavacColors.primary,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       Text(
-                        'Completa tus datos para comenzar.',
-                        style: TextStyle(fontSize: 16, color: _mutedText),
+                        'Ingresa tus datos para registrarte en la plataforma.',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 15,
+                          color: _mutedText,
+                        ),
                       ),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 28),
                       ..._buildFormFields(true),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 28),
                       SizedBox(
                         width: double.infinity,
-                        height: 56,
+                        height: 54,
                         child: ElevatedButton(
                           onPressed: _isLoading ? null : _handleRegister,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: GavacColors.primary,
                             foregroundColor: Colors.white,
-                            elevation: 8,
-                            shadowColor: GavacColors.primary.withValues(
-                              alpha: 0.3,
-                            ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(14),
                             ),
                           ),
                           child: _isLoading
@@ -371,16 +336,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     ),
                                   ),
                                 )
-                              : const Text(
+                              : Text(
                                   'Registrarme',
-                                  style: TextStyle(
+                                  style: GoogleFonts.plusJakartaSans(
                                     fontSize: 16,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 20),
                       Center(
                         child: TextButton(
                           onPressed: () => Navigator.pushReplacementNamed(
@@ -389,11 +354,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           child: Text(
                             '¿Ya tienes cuenta? Inicia sesión',
-                            style: TextStyle(
-                              color: _isDarkMode
-                                  ? const Color(0xFFB7D8CC)
-                                  : GavacColors.primary,
-                              fontWeight: FontWeight.w600,
+                            style: GoogleFonts.plusJakartaSans(
+                              color: GavacColors.primary,
+                              fontWeight: FontWeight.w700,
                               fontSize: 14,
                             ),
                           ),
@@ -407,7 +370,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
 
-        // LADO DERECHO - Imagen de fondo con Ganado Gyr (imagenganado.png)
+        // LADO DERECHO - Imagen de fondo con Ganado (imagenganado.png)
         Expanded(
           flex: 1,
           child: Container(
@@ -446,23 +409,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         Image.asset(
                           'assets/imagenes/imagenLogoNuevo.png',
                           height: 110,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Text(
-                                appName,
-                                style: TextStyle(
-                                  fontSize: 64,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.white,
-                                ),
-                              ),
+                          errorBuilder: (context, error, stackTrace) => Text(
+                            appName,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 64,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 24),
-                        const Text(
+                        Text(
                           appSlogan,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: GoogleFonts.plusJakartaSans(
                             fontSize: 22,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight.w600,
                             color: Colors.white,
                             height: 1.4,
                           ),
@@ -482,13 +444,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildMobileLayout() {
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(28.0),
         child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 32),
+              const SizedBox(height: 20),
               Center(
                 child: Image.asset(
                   'assets/imagenes/imagenLogoNuevo.png',
@@ -500,20 +462,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 24),
               Text(
                 'Crear Cuenta',
-                style: TextStyle(
-                  fontSize: 32,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 28,
                   fontWeight: FontWeight.w800,
                   color: _isDarkMode
                       ? const Color(0xFFB7D8CC)
                       : GavacColors.primary,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
                 'Completa tus datos para comenzar.',
-                style: TextStyle(fontSize: 14, color: _mutedText),
+                style: GoogleFonts.plusJakartaSans(fontSize: 14, color: _mutedText),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 28),
               ..._buildFormFields(false),
               const SizedBox(height: 28),
               SizedBox(
@@ -524,9 +486,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: GavacColors.primary,
                     foregroundColor: Colors.white,
-                    elevation: 4,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                   child: _isLoading
@@ -540,11 +501,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                           ),
                         )
-                      : const Text(
+                      : Text(
                           'Registrarme',
-                          style: TextStyle(
+                          style: GoogleFonts.plusJakartaSans(
                             fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                 ),
@@ -556,11 +517,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       Navigator.pushReplacementNamed(context, AppRoutes.login),
                   child: Text(
                     '¿Ya tienes cuenta? Inicia sesión',
-                    style: TextStyle(
-                      color: _isDarkMode
-                          ? const Color(0xFFB7D8CC)
-                          : GavacColors.primary,
-                      fontWeight: FontWeight.w600,
+                    style: GoogleFonts.plusJakartaSans(
+                      color: GavacColors.primary,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -584,9 +543,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: GoogleFonts.plusJakartaSans(
             fontSize: 14,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
             color: _formText,
           ),
         ),
@@ -594,32 +553,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
         TextFormField(
           controller: controller,
           keyboardType: type,
-          style: TextStyle(color: _formText, fontSize: 15),
+          style: GoogleFonts.plusJakartaSans(color: _formText, fontSize: 15),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(color: _mutedText),
-            prefixIcon: Icon(icon, color: _mutedText),
+            hintStyle: GoogleFonts.plusJakartaSans(color: _mutedText, fontSize: 14),
+            prefixIcon: Icon(icon, color: GavacColors.primary),
             filled: true,
             fillColor: _fieldBackground,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: _fieldBorder),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: _fieldBorder),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: GavacColors.primary,
-                width: 2,
-              ),
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
           ),
           validator: (v) =>
               (v == null || v.isEmpty) ? 'Campo obligatorio' : null,
@@ -639,9 +579,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: GoogleFonts.plusJakartaSans(
             fontSize: 14,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
             color: _formText,
           ),
         ),
@@ -649,11 +589,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
         TextFormField(
           controller: controller,
           obscureText: obscure,
-          style: TextStyle(color: _formText, fontSize: 15),
+          style: GoogleFonts.plusJakartaSans(color: _formText, fontSize: 15),
           decoration: InputDecoration(
             hintText: '••••••••',
-            hintStyle: TextStyle(color: _mutedText),
-            prefixIcon: Icon(Icons.lock_outline, color: _mutedText),
+            hintStyle: GoogleFonts.plusJakartaSans(color: _mutedText, fontSize: 14),
+            prefixIcon: const Icon(Icons.lock_outline, color: GavacColors.primary),
             suffixIcon: IconButton(
               icon: Icon(
                 obscure
@@ -665,25 +605,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             filled: true,
             fillColor: _fieldBackground,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: _fieldBorder),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: _fieldBorder),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: GavacColors.primary,
-                width: 2,
-              ),
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
           ),
           validator: (v) => (v == null || v.isEmpty)
               ? 'Campo obligatorio'

@@ -1,9 +1,27 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/gavac_colors.dart';
+import '../../../dueno/presentation/widgets/asignacion_fincas_tab.dart';
 import '../../data/models/finca_model.dart';
 import '../../data/models/usuario_model.dart';
 import '../../data/services/admin_api_service.dart';
+
+class _AlwaysMaterialLocalizationsDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
+  const _AlwaysMaterialLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) async {
+    return const DefaultMaterialLocalizations();
+  }
+
+  @override
+  bool shouldReload(_AlwaysMaterialLocalizationsDelegate old) => false;
+}
 
 class GestionUsuariosAdminScreen extends StatefulWidget {
   const GestionUsuariosAdminScreen({super.key});
@@ -50,8 +68,15 @@ class _GestionUsuariosAdminScreenState
 
   void _mostrarMensaje(String mensaje, {Color? color}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(mensaje), backgroundColor: color));
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(mensaje, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+          backgroundColor: color ?? GavacColors.primary,
+        ),
+      );
+    }
   }
 
   void _reemplazarUsuario(AdminUsuarioModel actualizado) {
@@ -70,25 +95,38 @@ class _GestionUsuariosAdminScreenState
   }
 
   void _showUsuarioDialog({AdminUsuarioModel? usuarioToEdit}) {
-    // PRECONDICIÓN HU-003: debe existir al menos una finca.
     if (_fincas.isEmpty) {
       showDialog<void>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Aviso'),
-          content: const Text(
-            'No se puede registrar un usuario porque debe existir al menos una finca registrada previamente.',
-          ),
-          actions: [
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: GavacColors.primary,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Entendido'),
-            ),
+        useRootNavigator: false,
+        builder: (context) => Localizations(
+          locale: const Locale('es', 'CO'),
+          delegates: const [
+            _AlwaysMaterialLocalizationsDelegate(),
+            DefaultWidgetsLocalizations.delegate,
           ],
+          child: Material(
+            type: MaterialType.transparency,
+            child: AlertDialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              title: Text('Aviso', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+              content: Text(
+                'No se puede registrar un usuario porque debe existir al menos una finca registrada previamente.',
+                style: GoogleFonts.plusJakartaSans(),
+              ),
+              actions: [
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: GavacColors.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Entendido'),
+                ),
+              ],
+            ),
+          ),
         ),
       );
       return;
@@ -116,275 +154,307 @@ class _GestionUsuariosAdminScreenState
 
     showDialog<void>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text(esNuevo ? 'Registrar Usuario' : 'Editar Usuario y Rol'),
-          content: Form(
-            key: formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextFormField(
-                    controller: nombreController,
-                    decoration: const InputDecoration(
-                      labelText: 'Nombre completo',
-                      hintText: 'Ej. Juan Pérez',
-                    ),
-                    validator: (v) => v == null || v.trim().isEmpty
-                        ? 'El nombre es obligatorio'
-                        : null,
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: correoController,
-                    enabled: esNuevo,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Correo electrónico',
-                      hintText: 'juan@finca.com',
-                    ),
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) {
-                        return 'El correo es obligatorio';
-                      }
-                      if (!v.contains('@')) return 'Ingrese un correo válido';
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: passwordController,
-                    obscureText: true,
-                    decoration: InputDecoration(
-                      labelText: esNuevo
-                          ? 'Contraseña inicial'
-                          : 'Nueva contraseña (opcional)',
-                      helperText: 'Mínimo 8 caracteres',
-                    ),
-                    validator: (v) {
-                      final valor = v ?? '';
-                      if (esNuevo && valor.isEmpty) {
-                        return 'La contraseña es obligatoria';
-                      }
-                      if (valor.isNotEmpty && valor.length < 8) {
-                        return 'Mínimo 8 caracteres';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  // Finca asignada (HU-003)
-                  DropdownButtonFormField<int>(
-                    initialValue: selectedFincaId,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Finca Asignada',
-                    ),
-                    items: [
-                      for (final f in _fincas)
-                        DropdownMenuItem(value: f.id, child: Text(f.nombre)),
-                    ],
-                    onChanged: (val) =>
-                        setDialogState(() => selectedFincaId = val),
-                    validator: (v) =>
-                        v == null ? 'Debe seleccionar una finca' : null,
-                  ),
-                  const SizedBox(height: 16),
-                  // Rol asignado (HU-003 / HU-004 / CU-012)
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedRol,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Rol Asignado',
-                    ),
-                    items: [
-                      for (final rol in rolesAsignables.entries)
-                        DropdownMenuItem(
-                          value: rol.key,
-                          child: Text(rol.value),
-                        ),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) setDialogState(() => selectedRol = val);
-                    },
-                  ),
-                  if (!esNuevo) ...[
-                    const SizedBox(height: 16),
-                    SwitchListTile(
-                      title: const Text('Estado Activo'),
-                      value: estadoActivo,
-                      activeThumbColor: GavacColors.primary,
-                      onChanged: (val) =>
-                          setDialogState(() => estadoActivo = val),
-                    ),
-                  ],
-                ],
+      useRootNavigator: false,
+      builder: (dialogContext) => Localizations(
+        locale: const Locale('es', 'CO'),
+        delegates: const [
+          _AlwaysMaterialLocalizationsDelegate(),
+          DefaultWidgetsLocalizations.delegate,
+        ],
+        child: Material(
+          type: MaterialType.transparency,
+          child: StatefulBuilder(
+            builder: (context, setDialogState) => AlertDialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              title: Text(
+                esNuevo ? 'Registrar Usuario' : 'Editar Usuario y Rol',
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.w800,
+                  color: GavacColors.primary,
+                ),
               ),
+              content: Form(
+                key: formKey,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TextFormField(
+                        controller: nombreController,
+                        decoration: const InputDecoration(
+                          labelText: 'Nombre completo *',
+                          hintText: 'Ej. Juan Pérez',
+                          prefixIcon: Icon(Icons.person_outline),
+                        ),
+                        validator: (v) => v == null || v.trim().isEmpty
+                            ? 'El nombre es obligatorio'
+                            : null,
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: correoController,
+                        enabled: esNuevo,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: const InputDecoration(
+                          labelText: 'Correo electrónico *',
+                          hintText: 'juan@finca.com',
+                          prefixIcon: Icon(Icons.email_outlined),
+                        ),
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) {
+                            return 'El correo es obligatorio';
+                          }
+                          if (!v.contains('@')) return 'Ingrese un correo válido';
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: passwordController,
+                        obscureText: true,
+                        decoration: InputDecoration(
+                          labelText: esNuevo
+                              ? 'Contraseña inicial *'
+                              : 'Nueva contraseña (opcional)',
+                          helperText: 'Mínimo 8 caracteres',
+                          prefixIcon: const Icon(Icons.lock_outline),
+                        ),
+                        validator: (v) {
+                          final valor = v ?? '';
+                          if (esNuevo && valor.isEmpty) {
+                            return 'La contraseña es obligatoria';
+                          }
+                          if (valor.isNotEmpty && valor.length < 8) {
+                            return 'Mínimo 8 caracteres';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      CustomSelectField<int>(
+                        label: 'Finca Asignada *',
+                        icon: Icons.agriculture_outlined,
+                        value: selectedFincaId,
+                        items: [
+                          for (final f in _fincas)
+                            DropdownMenuItem(value: f.id, child: Text(f.nombre)),
+                        ],
+                        onChanged: (val) =>
+                            setDialogState(() => selectedFincaId = val),
+                      ),
+                      const SizedBox(height: 16),
+                      CustomSelectField<String>(
+                        label: 'Rol Asignado *',
+                        icon: Icons.badge_outlined,
+                        value: selectedRol,
+                        items: [
+                          for (final rol in rolesAsignables.entries)
+                            DropdownMenuItem(
+                              value: rol.key,
+                              child: Text(rol.value),
+                            ),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) setDialogState(() => selectedRol = val);
+                        },
+                      ),
+                      if (!esNuevo) ...[
+                        const SizedBox(height: 16),
+                        SwitchListTile(
+                          title: Text('Estado Activo', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+                          value: estadoActivo,
+                          activeThumbColor: GavacColors.primary,
+                          onChanged: (val) =>
+                              setDialogState(() => estadoActivo = val),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: guardando ? null : () => Navigator.pop(dialogContext),
+                  child: const Text('Cancelar'),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: GavacColors.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: guardando
+                      ? null
+                      : () async {
+                          if (!formKey.currentState!.validate()) return;
+                          setDialogState(() => guardando = true);
+                          final password = passwordController.text;
+                          try {
+                            if (esNuevo) {
+                              final creado = await AdminApiService.crearUsuario(
+                                nombre: nombreController.text.trim(),
+                                correo: correoController.text.trim(),
+                                password: password,
+                                rol: selectedRol,
+                                fincaId: selectedFincaId!,
+                              );
+                              setState(() => _usuarios = [..._usuarios, creado]);
+                            } else {
+                              final actualizado =
+                                  await AdminApiService.actualizarUsuario(
+                                    usuarioToEdit.id,
+                                    nombre: nombreController.text.trim(),
+                                    rol: selectedRol,
+                                    fincaId: selectedFincaId,
+                                    activo: estadoActivo,
+                                    password: password.isEmpty ? null : password,
+                                  );
+                              _reemplazarUsuario(actualizado);
+                            }
+                            if (dialogContext.mounted) {
+                              Navigator.pop(dialogContext);
+                            }
+                            _mostrarMensaje(
+                              esNuevo
+                                  ? 'Usuario registrado exitosamente'
+                                  : 'Cambios guardados',
+                            );
+                          } catch (error) {
+                            setDialogState(() => guardando = false);
+                            _mostrarMensaje(error.toString());
+                          }
+                        },
+                  child: Text(esNuevo ? 'Registrar' : 'Guardar Cambios'),
+                ),
+              ],
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: guardando ? null : () => Navigator.pop(dialogContext),
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: GavacColors.primary,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: guardando
-                  ? null
-                  : () async {
-                      if (!formKey.currentState!.validate()) return;
-                      setDialogState(() => guardando = true);
-                      final password = passwordController.text;
-                      try {
-                        if (esNuevo) {
-                          final creado = await AdminApiService.crearUsuario(
-                            nombre: nombreController.text.trim(),
-                            correo: correoController.text.trim(),
-                            password: password,
-                            rol: selectedRol,
-                            fincaId: selectedFincaId!,
-                          );
-                          setState(() => _usuarios = [..._usuarios, creado]);
-                        } else {
-                          final actualizado =
-                              await AdminApiService.actualizarUsuario(
-                                usuarioToEdit.id,
-                                nombre: nombreController.text.trim(),
-                                rol: selectedRol,
-                                fincaId: selectedFincaId,
-                                activo: estadoActivo,
-                                password: password.isEmpty ? null : password,
-                              );
-                          _reemplazarUsuario(actualizado);
-                        }
-                        if (dialogContext.mounted) {
-                          Navigator.pop(dialogContext);
-                        }
-                        _mostrarMensaje(
-                          esNuevo
-                              ? 'Usuario registrado exitosamente'
-                              : 'Cambios guardados',
-                        );
-                      } catch (error) {
-                        setDialogState(() => guardando = false);
-                        _mostrarMensaje(error.toString());
-                      }
-                    },
-              child: Text(esNuevo ? 'Registrar' : 'Guardar Cambios'),
-            ),
-          ],
         ),
       ),
     );
   }
 
-  // Permisos por módulo (HU-004 / CU-012)
   void _showAsignarPermisosDialog(AdminUsuarioModel user) {
     final seleccion = user.permisos.toSet();
     var guardando = false;
 
     showDialog<void>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text('Asignar Permisos: ${user.nombre}'),
-          content: SizedBox(
-            width: 420,
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                Row(
+      useRootNavigator: false,
+      builder: (dialogContext) => Localizations(
+        locale: const Locale('es', 'CO'),
+        delegates: const [
+          _AlwaysMaterialLocalizationsDelegate(),
+          DefaultWidgetsLocalizations.delegate,
+        ],
+        child: Material(
+          type: MaterialType.transparency,
+          child: StatefulBuilder(
+            builder: (context, setDialogState) => AlertDialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              title: Text(
+                'Asignar Permisos: ${user.nombre}',
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.w800,
+                  color: GavacColors.primary,
+                ),
+              ),
+              content: SizedBox(
+                width: 420,
+                child: ListView(
+                  shrinkWrap: true,
                   children: [
-                    const Text(
-                      'Rol actual: ',
-                      style: TextStyle(color: Colors.grey),
+                    Row(
+                      children: [
+                        Text(
+                          'Rol actual: ',
+                          style: GoogleFonts.plusJakartaSans(color: Colors.grey[600]),
+                        ),
+                        Chip(
+                          label: Text(etiquetaRol(user.rol)),
+                          backgroundColor: const Color(0xFFEFF6FF),
+                          labelStyle: GoogleFonts.plusJakartaSans(
+                            color: const Color(0xFF1E40AF),
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
-                    Chip(
-                      label: Text(etiquetaRol(user.rol)),
-                      backgroundColor: Colors.blue[50],
-                      labelStyle: TextStyle(
-                        color: Colors.blue[800],
+                    const Divider(height: 24),
+                    Text(
+                      'Módulos habilitados:',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 14,
                         fontWeight: FontWeight.bold,
+                        color: GavacColors.primary,
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'El usuario solo verá y podrá usar los módulos activados. '
+                      'Administración es exclusiva del administrador.',
+                      style: GoogleFonts.plusJakartaSans(fontSize: 12, color: GavacColors.textSecondary),
+                    ),
+                    const SizedBox(height: 12),
+                    for (final modulo in modulosConPermiso.entries)
+                      SwitchListTile(
+                        title: Text(modulo.value, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+                        value: seleccion.contains(modulo.key),
+                        activeThumbColor: GavacColors.primary,
+                        onChanged: (val) => setDialogState(() {
+                          if (val) {
+                            seleccion.add(modulo.key);
+                          } else {
+                            seleccion.remove(modulo.key);
+                          }
+                        }),
+                      ),
                   ],
                 ),
-                const Divider(height: 24),
-                const Text(
-                  'Módulos habilitados:',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: GavacColors.primary,
-                  ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: guardando ? null : () => Navigator.pop(dialogContext),
+                  child: const Text('Cancelar'),
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'El usuario solo verá y podrá usar los módulos activados. '
-                  'Administración es exclusiva del administrador.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
-                ),
-                const SizedBox(height: 12),
-                for (final modulo in modulosConPermiso.entries)
-                  SwitchListTile(
-                    title: Text(modulo.value),
-                    value: seleccion.contains(modulo.key),
-                    activeThumbColor: GavacColors.primary,
-                    onChanged: (val) => setDialogState(() {
-                      if (val) {
-                        seleccion.add(modulo.key);
-                      } else {
-                        seleccion.remove(modulo.key);
-                      }
-                    }),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: GavacColors.primary,
+                    foregroundColor: Colors.white,
                   ),
+                  onPressed: guardando
+                      ? null
+                      : () async {
+                          setDialogState(() => guardando = true);
+                          try {
+                            final actualizado =
+                                await AdminApiService.actualizarUsuario(
+                                  user.id,
+                                  permisos: [
+                                    for (final key in modulosConPermiso.keys)
+                                      if (seleccion.contains(key)) key,
+                                  ],
+                                );
+                            _reemplazarUsuario(actualizado);
+                            if (dialogContext.mounted) {
+                              Navigator.pop(dialogContext);
+                            }
+                            _mostrarMensaje(
+                              'Permisos actualizados exitosamente',
+                              color: Colors.green,
+                            );
+                          } catch (error) {
+                            setDialogState(() => guardando = false);
+                            _mostrarMensaje(error.toString());
+                          }
+                        },
+                  child: const Text('Guardar Permisos'),
+                ),
               ],
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: guardando ? null : () => Navigator.pop(dialogContext),
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: GavacColors.primary,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: guardando
-                  ? null
-                  : () async {
-                      setDialogState(() => guardando = true);
-                      try {
-                        final actualizado =
-                            await AdminApiService.actualizarUsuario(
-                              user.id,
-                              permisos: [
-                                for (final key in modulosConPermiso.keys)
-                                  if (seleccion.contains(key)) key,
-                              ],
-                            );
-                        _reemplazarUsuario(actualizado);
-                        if (dialogContext.mounted) {
-                          Navigator.pop(dialogContext);
-                        }
-                        _mostrarMensaje(
-                          'Permisos actualizados exitosamente',
-                          color: Colors.green,
-                        );
-                      } catch (error) {
-                        setDialogState(() => guardando = false);
-                        _mostrarMensaje(error.toString());
-                      }
-                    },
-              child: const Text('Guardar Permisos'),
-            ),
-          ],
         ),
       ),
     );
@@ -412,7 +482,7 @@ class _GestionUsuariosAdminScreenState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_error!, textAlign: TextAlign.center),
+            Text(_error!, textAlign: TextAlign.center, style: GoogleFonts.plusJakartaSans()),
             const SizedBox(height: 12),
             OutlinedButton(
               onPressed: _cargarDatos,
@@ -423,8 +493,11 @@ class _GestionUsuariosAdminScreenState
       );
     }
     if (_usuarios.isEmpty) {
-      return const Center(
-        child: Text('Aún no hay veterinarios ni trabajadores registrados.'),
+      return Center(
+        child: Text(
+          'Aún no hay veterinarios ni trabajadores registrados.',
+          style: GoogleFonts.plusJakartaSans(color: GavacColors.textMuted, fontSize: 14),
+        ),
       );
     }
     return RefreshIndicator(
@@ -435,28 +508,24 @@ class _GestionUsuariosAdminScreenState
           final user = _usuarios[index];
           return Card(
             margin: const EdgeInsets.only(bottom: 12),
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
             child: ListTile(
               contentPadding: const EdgeInsets.all(16),
               leading: CircleAvatar(
                 backgroundColor: user.activo
-                    ? Colors.blue[100]
-                    : Colors.grey[200],
+                    ? const Color(0xFFEFF6FF)
+                    : const Color(0xFFF1F5F9),
                 child: Text(
                   user.nombre.isEmpty ? '?' : user.nombre[0].toUpperCase(),
                   style: TextStyle(
-                    color: user.activo ? GavacColors.primary : Colors.grey,
+                    color: user.activo ? GavacColors.primary : GavacColors.textMuted,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
               title: Text(
                 user.nombre,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.w700,
                   fontSize: 16,
                 ),
               ),
@@ -466,37 +535,49 @@ class _GestionUsuariosAdminScreenState
                   const SizedBox(height: 4),
                   Text(
                     'Correo: ${user.correo}',
-                    style: const TextStyle(color: Colors.grey),
+                    style: GoogleFonts.plusJakartaSans(color: GavacColors.textSecondary, fontSize: 13),
                   ),
                   Text(
                     'Finca: ${_nombreFinca(user.fincaId)}',
-                    style: const TextStyle(color: Colors.grey),
+                    style: GoogleFonts.plusJakartaSans(color: GavacColors.textSecondary, fontSize: 13),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Wrap(
                     spacing: 8,
                     runSpacing: 4,
                     children: [
-                      Chip(
-                        label: Text('Rol: ${etiquetaRol(user.rol)}'),
-                        backgroundColor: Colors.blue[50],
-                        labelStyle: TextStyle(
-                          color: Colors.blue[800],
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          'Rol: ${etiquetaRol(user.rol)}',
+                          style: GoogleFonts.plusJakartaSans(
+                            color: const Color(0xFF1E40AF),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
-                      Chip(
-                        label: Text(user.activo ? 'Activo' : 'Inactivo'),
-                        backgroundColor: user.activo
-                            ? Colors.green[50]
-                            : Colors.red[50],
-                        labelStyle: TextStyle(
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
                           color: user.activo
-                              ? Colors.green[700]
-                              : Colors.red[700],
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
+                              ? const Color(0xFFECFDF5)
+                              : const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          user.activo ? 'Activo' : 'Inactivo',
+                          style: GoogleFonts.plusJakartaSans(
+                            color: user.activo
+                                ? const Color(0xFF059669)
+                                : const Color(0xFFDC2626),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                     ],
@@ -507,12 +588,12 @@ class _GestionUsuariosAdminScreenState
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.security, color: Colors.orange),
+                    icon: const Icon(Icons.security, color: Color(0xFFD97706)),
                     onPressed: () => _showAsignarPermisosDialog(user),
                     tooltip: 'Asignar permisos por módulo',
                   ),
                   IconButton(
-                    icon: const Icon(Icons.edit_outlined, color: Colors.blue),
+                    icon: const Icon(Icons.edit_outlined, color: Color(0xFF2563EB)),
                     onPressed: () => _showUsuarioDialog(usuarioToEdit: user),
                     tooltip: 'Editar rol y datos',
                   ),
@@ -534,7 +615,10 @@ class _GestionUsuariosAdminScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Gestión de Usuarios y Roles'),
+        title: Text(
+          'Gestión de Usuarios y Roles',
+          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+        ),
         backgroundColor: GavacColors.primary,
         foregroundColor: Colors.white,
       ),
@@ -549,29 +633,18 @@ class _GestionUsuariosAdminScreenState
               spacing: 16,
               runSpacing: 12,
               children: [
-                const Text(
+                Text(
                   'Usuarios del Sistema',
-                  style: TextStyle(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 22,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w800,
                     color: GavacColors.primary,
                   ),
                 ),
                 ElevatedButton.icon(
                   onPressed: _cargando ? null : () => _showUsuarioDialog(),
-                  icon: const Icon(Icons.person_add),
+                  icon: const Icon(Icons.person_add, size: 18),
                   label: const Text('Registrar Usuario'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: GavacColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 16,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
                 ),
               ],
             ),

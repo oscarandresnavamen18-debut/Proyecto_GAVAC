@@ -1,10 +1,27 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/utils/date_format.dart';
 import '../../../../core/widgets/feature_page_widgets.dart';
+import '../../../dueno/presentation/widgets/asignacion_fincas_tab.dart';
 import '../../data/services/health_api_service.dart';
+
+class _AlwaysMaterialLocalizationsDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
+  const _AlwaysMaterialLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) async {
+    return const DefaultMaterialLocalizations();
+  }
+
+  @override
+  bool shouldReload(_AlwaysMaterialLocalizationsDelegate old) => false;
+}
 
 const Map<String, String> _statusLabels = {
   'VIGENTE': 'Vigente',
@@ -76,12 +93,12 @@ class _SanidadScreenState extends State<SanidadScreen> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
-  /// Último registro de cada vacuna por animal: una vacuna renovada no debe
-  /// seguir generando alertas por su aplicación anterior.
   List<HealthRecord> get _latestVaccines {
     final latest = <String, HealthRecord>{};
     for (final record in _records.where((r) => r.isVaccine)) {
@@ -483,23 +500,37 @@ class _SanidadScreenState extends State<SanidadScreen> {
   Future<void> _confirmDelete(HealthRecord record) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Eliminar registro'),
-        content: Text(
-          '¿Eliminar ${record.isVaccine ? 'la vacuna' : 'el tratamiento'} '
-          '"${record.diagnosis}" de ${record.animalTag}?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Eliminar'),
-          ),
+      useRootNavigator: false,
+      builder: (dialogContext) => Localizations(
+        locale: const Locale('es', 'CO'),
+        delegates: const [
+          _AlwaysMaterialLocalizationsDelegate(),
+          DefaultWidgetsLocalizations.delegate,
         ],
+        child: Material(
+          type: MaterialType.transparency,
+          child: AlertDialog(
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Text('Eliminar registro', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            content: Text(
+              '¿Eliminar ${record.isVaccine ? 'la vacuna' : 'el tratamiento'} '
+              '"${record.diagnosis}" de ${record.animalTag}?',
+              style: GoogleFonts.plusJakartaSans(),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancelar'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Eliminar'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
     if (confirmed != true) return;
@@ -513,7 +544,6 @@ class _SanidadScreenState extends State<SanidadScreen> {
     }
   }
 
-  /// Formulario para registrar una vacuna o un tratamiento.
   Future<void> _openRecordDialog({required bool vaccine}) async {
     if (_animals.isEmpty) {
       _showMessage('Registra primero un animal en el módulo de Registro.');
@@ -531,236 +561,246 @@ class _SanidadScreenState extends State<SanidadScreen> {
 
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          Future<void> pickDate({required bool next}) async {
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: next ? (nextAt ?? appliedAt) : appliedAt,
-              firstDate: next ? appliedAt : DateTime(2000),
-              lastDate: next ? DateTime(2100) : DateTime.now(),
-            );
-            if (picked != null) {
-              setDialogState(() {
-                if (next) {
-                  nextAt = picked;
-                } else {
-                  appliedAt = picked;
-                  if (nextAt != null && nextAt!.isBefore(picked)) nextAt = null;
+      useRootNavigator: false,
+      builder: (dialogContext) => Localizations(
+        locale: const Locale('es', 'CO'),
+        delegates: const [
+          _AlwaysMaterialLocalizationsDelegate(),
+          DefaultWidgetsLocalizations.delegate,
+        ],
+        child: Material(
+          type: MaterialType.transparency,
+          child: StatefulBuilder(
+            builder: (context, setDialogState) {
+              Future<void> pickDate({required bool next}) async {
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: next ? (nextAt ?? appliedAt) : appliedAt,
+                  firstDate: next ? appliedAt : DateTime(2000),
+                  lastDate: next ? DateTime(2100) : DateTime.now(),
+                );
+                if (picked != null) {
+                  setDialogState(() {
+                    if (next) {
+                      nextAt = picked;
+                    } else {
+                      appliedAt = picked;
+                      if (nextAt != null && nextAt!.isBefore(picked)) nextAt = null;
+                    }
+                  });
                 }
-              });
-            }
-          }
+              }
 
-          Future<void> save() async {
-            if (!formKey.currentState!.validate()) return;
-            setDialogState(() => saving = true);
-            try {
-              final created = await widget.repository.createRecord(
-                animalId: animalId,
-                recordType: vaccine ? 'VACUNA' : 'TRATAMIENTO',
-                diagnosis: diagnosisController.text.trim(),
-                treatment: vaccine ? null : treatmentController.text.trim(),
-                dose: doseController.text.trim(),
-                veterinarian: vetController.text.trim(),
-                recordedAt: appliedAt,
-                nextCheckAt: nextAt,
-              );
-              if (!mounted) return;
-              setState(() => _records = [created, ..._records]);
-              if (dialogContext.mounted) Navigator.pop(dialogContext);
-              _showMessage(
-                vaccine
-                    ? 'Vacuna registrada correctamente.'
-                    : 'Tratamiento registrado correctamente.',
-              );
-            } on ApiException catch (error) {
-              setDialogState(() => saving = false);
-              _showMessage(error.message);
-            }
-          }
-
-          return AlertDialog(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            title: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: vaccine
-                        ? const Color(0xFFECFDF5)
-                        : const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
+              Future<void> save() async {
+                if (!formKey.currentState!.validate()) return;
+                setDialogState(() => saving = true);
+                try {
+                  final created = await widget.repository.createRecord(
+                    animalId: animalId,
+                    recordType: vaccine ? 'VACUNA' : 'TRATAMIENTO',
+                    diagnosis: diagnosisController.text.trim(),
+                    treatment: vaccine ? null : treatmentController.text.trim(),
+                    dose: doseController.text.trim(),
+                    veterinarian: vetController.text.trim(),
+                    recordedAt: appliedAt,
+                    nextCheckAt: nextAt,
+                  );
+                  if (!mounted) return;
+                  setState(() => _records = [created, ..._records]);
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                  _showMessage(
                     vaccine
-                        ? Icons.vaccines_rounded
-                        : Icons.medical_services_outlined,
-                    color: primaryColor,
-                    size: 20,
-                  ),
+                        ? 'Vacuna registrada correctamente.'
+                        : 'Tratamiento registrado correctamente.',
+                  );
+                } on ApiException catch (error) {
+                  setDialogState(() => saving = false);
+                  _showMessage(error.message);
+                }
+              }
+
+              return AlertDialog(
+                backgroundColor: Colors.white,
+                surfaceTintColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    vaccine ? 'Registrar Vacuna' : 'Registrar Tratamiento',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.w800,
-                      color: primaryColor,
+                title: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: vaccine
+                            ? const Color(0xFFECFDF5)
+                            : const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        vaccine
+                            ? Icons.vaccines_rounded
+                            : Icons.medical_services_outlined,
+                        color: primaryColor,
+                        size: 20,
+                      ),
                     ),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, size: 20),
-                  onPressed: saving ? null : () => Navigator.pop(dialogContext),
-                ),
-              ],
-            ),
-            content: SizedBox(
-              width: 520,
-              child: Form(
-                key: formKey,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      DropdownButtonFormField<int>(
-                        initialValue: animalId,
-                        isExpanded: true,
-                        dropdownColor: Colors.white,
-                        decoration: _formDecoration('Animal / Chapeta *'),
-                        items: [
-                          for (final animal in _animals)
-                            DropdownMenuItem(
-                              value: animal.id,
-                              child: Text(animal.label),
-                            ),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) {
-                            setDialogState(() => animalId = value);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: diagnosisController,
-                        decoration:
-                            _formDecoration(
-                              vaccine ? 'Nombre de Vacuna *' : 'Diagnóstico *',
-                            ).copyWith(
-                              hintText: vaccine
-                                  ? 'Ej. Aftosa / Brucelosis'
-                                  : 'Ej. Mastitis / Parasitosis',
-                            ),
-                        validator: (v) => v == null || v.trim().isEmpty
-                            ? 'Campo obligatorio'
-                            : null,
-                      ),
-                      if (!vaccine) ...[
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: treatmentController,
-                          decoration: _formDecoration('Medicamento *')
-                              .copyWith(hintText: 'Ej. Antibiótico / Purgante'),
-                          validator: (v) => v == null || v.trim().isEmpty
-                              ? 'Campo obligatorio'
-                              : null,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        vaccine ? 'Registrar Vacuna' : 'Registrar Tratamiento',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontWeight: FontWeight.w800,
+                          color: primaryColor,
                         ),
-                      ],
-                      const SizedBox(height: 16),
-                      Row(
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 20),
+                      onPressed: saving ? null : () => Navigator.pop(dialogContext),
+                    ),
+                  ],
+                ),
+                content: SizedBox(
+                  width: 520,
+                  child: Form(
+                    key: formKey,
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: doseController,
-                              decoration:
-                                  _formDecoration(
-                                    vaccine ? 'Dosis (ml) *' : 'Dosis *',
-                                  ).copyWith(
-                                    hintText: vaccine
-                                        ? 'Ej. 2 ml'
-                                        : 'Ej. 5 ml cada 24h',
-                                  ),
+                          CustomSelectField<int>(
+                            label: 'Animal / Chapeta *',
+                            icon: Icons.pets_outlined,
+                            value: animalId,
+                            items: [
+                              for (final animal in _animals)
+                                DropdownMenuItem(
+                                  value: animal.id,
+                                  child: Text(animal.label),
+                                ),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setDialogState(() => animalId = value);
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: diagnosisController,
+                            decoration:
+                                _formDecoration(
+                                  vaccine ? 'Nombre de Vacuna *' : 'Diagnóstico *',
+                                ).copyWith(
+                                  hintText: vaccine
+                                      ? 'Ej. Aftosa / Brucelosis'
+                                      : 'Ej. Mastitis / Parasitosis',
+                                ),
+                            validator: (v) => v == null || v.trim().isEmpty
+                                ? 'Campo obligatorio'
+                                : null,
+                          ),
+                          if (!vaccine) ...[
+                            const SizedBox(height: 16),
+                            TextFormField(
+                              controller: treatmentController,
+                              decoration: _formDecoration('Medicamento *')
+                                  .copyWith(hintText: 'Ej. Antibiótico / Purgante'),
                               validator: (v) => v == null || v.trim().isEmpty
                                   ? 'Campo obligatorio'
                                   : null,
                             ),
+                          ],
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextFormField(
+                                  controller: doseController,
+                                  decoration:
+                                      _formDecoration(
+                                        vaccine ? 'Dosis (ml) *' : 'Dosis *',
+                                      ).copyWith(
+                                        hintText: vaccine
+                                            ? 'Ej. 2 ml'
+                                            : 'Ej. 5 ml cada 24h',
+                                      ),
+                                  validator: (v) => v == null || v.trim().isEmpty
+                                      ? 'Campo obligatorio'
+                                      : null,
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: TextFormField(
+                                  controller: vetController,
+                                  decoration: _formDecoration('Veterinario')
+                                      .copyWith(hintText: 'Por defecto: tu nombre'),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: TextFormField(
-                              controller: vetController,
-                              decoration: _formDecoration('Veterinario')
-                                  .copyWith(hintText: 'Por defecto: tu nombre'),
-                            ),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _DateField(
+                                  label: 'Fecha de aplicación *',
+                                  value: appliedAt,
+                                  decoration: _formDecoration,
+                                  onTap: () => pickDate(next: false),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: _DateField(
+                                  label: vaccine
+                                      ? 'Próxima dosis'
+                                      : 'Fin del seguimiento',
+                                  value: nextAt,
+                                  decoration: _formDecoration,
+                                  onTap: () => pickDate(next: true),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _DateField(
-                              label: 'Fecha de aplicación *',
-                              value: appliedAt,
-                              decoration: _formDecoration,
-                              onTap: () => pickDate(next: false),
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: _DateField(
-                              label: vaccine
-                                  ? 'Próxima dosis'
-                                  : 'Fin del seguimiento',
-                              value: nextAt,
-                              decoration: _formDecoration,
-                              onTap: () => pickDate(next: true),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-            actions: [
-              OutlinedButton.icon(
-                onPressed: saving ? null : () => Navigator.pop(dialogContext),
-                icon: const Icon(Icons.close, size: 16),
-                label: const Text('Cancelar'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: primaryColor,
-                  side: const BorderSide(color: primaryColor),
-                ),
-              ),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primaryColor,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: saving ? null : save,
-                icon: saving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.save_outlined, size: 16),
-                label: Text(vaccine ? 'Guardar Vacuna' : 'Guardar Tratamiento'),
-              ),
-            ],
-          );
-        },
+                actions: [
+                  OutlinedButton.icon(
+                    onPressed: saving ? null : () => Navigator.pop(dialogContext),
+                    icon: const Icon(Icons.close, size: 16),
+                    label: const Text('Cancelar'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: primaryColor,
+                      side: const BorderSide(color: primaryColor),
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryColor,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: saving ? null : save,
+                    icon: saving
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.save_outlined, size: 16),
+                    label: Text(vaccine ? 'Guardar Vacuna' : 'Guardar Tratamiento'),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -796,7 +836,6 @@ class _SanidadScreenState extends State<SanidadScreen> {
   }
 }
 
-/// Campo de solo lectura que abre un selector de fecha.
 class _DateField extends StatelessWidget {
   const _DateField({
     required this.label,

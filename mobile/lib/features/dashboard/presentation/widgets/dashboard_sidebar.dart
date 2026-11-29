@@ -1,4 +1,5 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/gavac_colors.dart';
 import '../dashboard_modules.dart';
@@ -34,7 +35,7 @@ class DashboardSidebar extends StatelessWidget {
         image: DecorationImage(
           image: const AssetImage('assets/imagenes/imagenNav.jpg'),
           fit: BoxFit.cover,
-          opacity: 0.35,
+          opacity: 0.30,
           onError: (exception, stackTrace) {},
         ),
       ),
@@ -46,9 +47,9 @@ class DashboardSidebar extends StatelessWidget {
             child: Image.asset(
               'assets/imagenes/imagenLogoNuevo.png',
               height: 65,
-              errorBuilder: (context, error, stackTrace) => const Text(
+              errorBuilder: (context, error, stackTrace) => Text(
                 'GAVAC',
-                style: TextStyle(
+                style: GoogleFonts.plusJakartaSans(
                   color: Colors.white,
                   fontSize: 24,
                   fontWeight: FontWeight.w900,
@@ -60,6 +61,7 @@ class DashboardSidebar extends StatelessWidget {
           const SizedBox(height: 30),
           Expanded(
             child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               children: [
                 for (final index in visible)
                   _MenuItem(
@@ -74,27 +76,27 @@ class DashboardSidebar extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 24.0),
             child: Divider(color: Colors.white24, thickness: 1),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: Material(
               color: Colors.transparent,
               borderRadius: BorderRadius.circular(12),
               child: InkWell(
                 borderRadius: BorderRadius.circular(12),
                 onTap: onLogout,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   child: Row(
                     children: [
-                      Icon(Icons.logout, color: Colors.redAccent, size: 22),
-                      SizedBox(width: 16),
+                      const Icon(Icons.logout, color: Colors.redAccent, size: 20),
+                      const SizedBox(width: 14),
                       Text(
                         'Salir',
-                        style: TextStyle(
+                        style: GoogleFonts.plusJakartaSans(
                           color: Colors.redAccent,
                           fontWeight: FontWeight.w700,
-                          fontSize: 15,
+                          fontSize: 14,
                         ),
                       ),
                     ],
@@ -107,14 +109,14 @@ class DashboardSidebar extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: TextButton.icon(
               onPressed: onAlternateEmail,
-              icon: const Icon(Icons.alternate_email, color: Colors.white70),
-              label: const Text(
+              icon: const Icon(Icons.alternate_email, color: Colors.white70, size: 18),
+              label: Text(
                 'Correo alternativo',
-                style: TextStyle(color: Colors.white70),
+                style: GoogleFonts.plusJakartaSans(color: Colors.white70, fontSize: 13),
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
         ],
       ),
     );
@@ -136,7 +138,7 @@ class _MenuItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = selected ? GavacColors.primary : Colors.white70;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Material(
         color: selected ? Colors.white : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
@@ -148,15 +150,15 @@ class _MenuItem extends StatelessWidget {
             child: Row(
               children: [
                 Icon(module.icon, color: color, size: 22),
-                const SizedBox(width: 16),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Text(
                     module.label,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+                    style: GoogleFonts.plusJakartaSans(
                       color: color,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      fontSize: 15,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      fontSize: 14,
                     ),
                   ),
                 ),

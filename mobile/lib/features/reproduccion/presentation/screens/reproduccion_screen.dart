@@ -1,10 +1,27 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/utils/date_format.dart';
 import '../../../../core/widgets/feature_page_widgets.dart';
+import '../../../dueno/presentation/widgets/asignacion_fincas_tab.dart';
 import '../../data/services/breeding_api_service.dart';
+
+class _AlwaysMaterialLocalizationsDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
+  const _AlwaysMaterialLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) async {
+    return const DefaultMaterialLocalizations();
+  }
+
+  @override
+  bool shouldReload(_AlwaysMaterialLocalizationsDelegate old) => false;
+}
 
 class ReproduccionScreen extends StatefulWidget {
   const ReproduccionScreen({
@@ -89,8 +106,10 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   List<BreedingRecord> get _filteredRecords {
@@ -104,7 +123,6 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
         .toList();
   }
 
-  /// Vacas cuyo evento más reciente es una preñez confirmada.
   int get _pregnantCount {
     final latest = <int, BreedingRecord>{};
     for (final record in _records) {
@@ -473,22 +491,36 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
   Future<void> _confirmDelete(BreedingRecord item) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Eliminar evento'),
-        content: Text(
-          '¿Eliminar el evento "${item.label}" de ${item.animalTag}?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Eliminar'),
-          ),
+      useRootNavigator: false,
+      builder: (dialogContext) => Localizations(
+        locale: const Locale('es', 'CO'),
+        delegates: const [
+          _AlwaysMaterialLocalizationsDelegate(),
+          DefaultWidgetsLocalizations.delegate,
         ],
+        child: Material(
+          type: MaterialType.transparency,
+          child: AlertDialog(
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Text('Eliminar evento', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            content: Text(
+              '¿Eliminar el evento "${item.label}" de ${item.animalTag}?',
+              style: GoogleFonts.plusJakartaSans(),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancelar'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Eliminar'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
     if (confirmed != true) return;
@@ -516,193 +548,202 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
 
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          Future<void> save() async {
-            if (!formKey.currentState!.validate()) return;
-            setDialogState(() => saving = true);
-            try {
-              final created = await widget.repository.createRecord(
-                animalId: animalId,
-                recordType: eventType,
-                recordedAt: eventDate,
-                notes: detalleController.text.trim(),
-              );
-              if (!mounted) return;
-              setState(
-                () =>
-                    _records = [created, ..._records]
-                      ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt)),
-              );
-              if (dialogContext.mounted) Navigator.pop(dialogContext);
-              _showMessage('Evento reproductivo registrado.');
-            } on ApiException catch (error) {
-              setDialogState(() => saving = false);
-              _showMessage(error.message);
-            }
-          }
+      useRootNavigator: false,
+      builder: (dialogContext) => Localizations(
+        locale: const Locale('es', 'CO'),
+        delegates: const [
+          _AlwaysMaterialLocalizationsDelegate(),
+          DefaultWidgetsLocalizations.delegate,
+        ],
+        child: Material(
+          type: MaterialType.transparency,
+          child: StatefulBuilder(
+            builder: (context, setDialogState) {
+              Future<void> save() async {
+                if (!formKey.currentState!.validate()) return;
+                setDialogState(() => saving = true);
+                try {
+                  final created = await widget.repository.createRecord(
+                    animalId: animalId,
+                    recordType: eventType,
+                    recordedAt: eventDate,
+                    notes: detalleController.text.trim(),
+                  );
+                  if (!mounted) return;
+                  setState(
+                    () =>
+                        _records = [created, ..._records]
+                          ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt)),
+                  );
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                  _showMessage('Evento reproductivo registrado.');
+                } on ApiException catch (error) {
+                  setDialogState(() => saving = false);
+                  _showMessage(error.message);
+                }
+              }
 
-          return AlertDialog(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            title: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.favorite_border,
-                    color: primaryColor,
-                    size: 20,
-                  ),
+              return AlertDialog(
+                backgroundColor: Colors.white,
+                surfaceTintColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Registrar Evento Reproductivo',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.w800,
-                      color: primaryColor,
-                      fontSize: 18,
+                title: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.favorite_border,
+                        color: primaryColor,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Registrar Evento Reproductivo',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontWeight: FontWeight.w800,
+                          color: primaryColor,
+                          fontSize: 18,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 20),
+                      onPressed: saving ? null : () => Navigator.pop(dialogContext),
+                    ),
+                  ],
+                ),
+                content: SizedBox(
+                  width: 520,
+                  child: Form(
+                    key: formKey,
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CustomSelectField<int>(
+                            label: 'Hembra / Chapeta *',
+                            icon: Icons.pets_outlined,
+                            value: animalId,
+                            items: [
+                              for (final animal in _females)
+                                DropdownMenuItem(
+                                  value: animal.id,
+                                  child: Text(animal.label),
+                                ),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setDialogState(() => animalId = value);
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          CustomSelectField<String>(
+                            label: 'Tipo de Evento *',
+                            icon: Icons.event_note_outlined,
+                            value: eventType,
+                            items: [
+                              for (final entry in breedingEventLabels.entries)
+                                DropdownMenuItem(
+                                  value: entry.key,
+                                  child: Text(entry.value),
+                                ),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setDialogState(() => eventType = value);
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () async {
+                              final picked = await showDatePicker(
+                                context: context,
+                                initialDate: eventDate,
+                                firstDate: DateTime(2000),
+                                lastDate: DateTime.now(),
+                              );
+                              if (picked != null) {
+                                setDialogState(() => eventDate = picked);
+                              }
+                            },
+                            child: InputDecorator(
+                              decoration: _formDecoration('Fecha *').copyWith(
+                                suffixIcon: const Icon(
+                                  Icons.calendar_today_outlined,
+                                  size: 18,
+                                  color: accentColor,
+                                ),
+                              ),
+                              child: Text(formatDate(eventDate)),
+                            ),
+                          ),
+                          if (eventType == 'PRENEZ')
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(
+                                'Parto estimado: ${formatDate(eventDate.add(const Duration(days: 283)))} (283 días de gestación).',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 12,
+                                  color: textMuted,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: detalleController,
+                            maxLines: 2,
+                            decoration: _formDecoration('Detalle / Observaciones')
+                                .copyWith(hintText: 'Ej. Toro 102, pajilla Gyr'),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.close, size: 20),
-                  onPressed: saving ? null : () => Navigator.pop(dialogContext),
-                ),
-              ],
-            ),
-            content: SizedBox(
-              width: 520,
-              child: Form(
-                key: formKey,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      DropdownButtonFormField<int>(
-                        initialValue: animalId,
-                        isExpanded: true,
-                        dropdownColor: Colors.white,
-                        decoration: _formDecoration('Hembra / Chapeta *'),
-                        items: [
-                          for (final animal in _females)
-                            DropdownMenuItem(
-                              value: animal.id,
-                              child: Text(animal.label),
-                            ),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) {
-                            setDialogState(() => animalId = value);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      DropdownButtonFormField<String>(
-                        initialValue: eventType,
-                        isExpanded: true,
-                        dropdownColor: Colors.white,
-                        decoration: _formDecoration('Tipo de Evento *'),
-                        items: [
-                          for (final entry in breedingEventLabels.entries)
-                            DropdownMenuItem(
-                              value: entry.key,
-                              child: Text(entry.value),
-                            ),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) {
-                            setDialogState(() => eventType = value);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () async {
-                          final picked = await showDatePicker(
-                            context: context,
-                            initialDate: eventDate,
-                            firstDate: DateTime(2000),
-                            lastDate: DateTime.now(),
-                          );
-                          if (picked != null) {
-                            setDialogState(() => eventDate = picked);
-                          }
-                        },
-                        child: InputDecorator(
-                          decoration: _formDecoration('Fecha *').copyWith(
-                            suffixIcon: const Icon(
-                              Icons.calendar_today_outlined,
-                              size: 18,
-                              color: accentColor,
-                            ),
-                          ),
-                          child: Text(formatDate(eventDate)),
-                        ),
-                      ),
-                      if (eventType == 'PRENEZ')
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            'Parto estimado: ${formatDate(eventDate.add(const Duration(days: 283)))} (283 días de gestación).',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 12,
-                              color: textMuted,
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: detalleController,
-                        maxLines: 2,
-                        decoration: _formDecoration('Detalle / Observaciones')
-                            .copyWith(hintText: 'Ej. Toro 102, pajilla Gyr'),
-                      ),
-                    ],
+                actions: [
+                  OutlinedButton.icon(
+                    onPressed: saving ? null : () => Navigator.pop(dialogContext),
+                    icon: const Icon(Icons.close, size: 16),
+                    label: const Text('Cancelar'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: primaryColor,
+                      side: const BorderSide(color: primaryColor),
+                    ),
                   ),
-                ),
-              ),
-            ),
-            actions: [
-              OutlinedButton.icon(
-                onPressed: saving ? null : () => Navigator.pop(dialogContext),
-                icon: const Icon(Icons.close, size: 16),
-                label: const Text('Cancelar'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: primaryColor,
-                  side: const BorderSide(color: primaryColor),
-                ),
-              ),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primaryColor,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: saving ? null : save,
-                icon: saving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.save_outlined, size: 16),
-                label: const Text('Guardar Evento'),
-              ),
-            ],
-          );
-        },
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryColor,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: saving ? null : save,
+                    icon: saving
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.save_outlined, size: 16),
+                    label: const Text('Guardar Evento'),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -710,127 +751,138 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
   void _showDetail(BreedingRecord item) {
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(
-                Icons.pets_rounded,
-                color: primaryColor,
-                size: 24,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      useRootNavigator: false,
+      builder: (context) => Localizations(
+        locale: const Locale('es', 'CO'),
+        delegates: const [
+          _AlwaysMaterialLocalizationsDelegate(),
+          DefaultWidgetsLocalizations.delegate,
+        ],
+        child: Material(
+          type: MaterialType.transparency,
+          child: AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Row(
               children: [
-                Text(
-                  'Detalle del Evento',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.pets_rounded,
                     color: primaryColor,
+                    size: 24,
                   ),
                 ),
-                Text(
-                  'Chapeta: ${item.animalTag}',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                    color: textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        content: SizedBox(
-          width: 380,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Divider(color: borderColor),
-              const SizedBox(height: 12),
-              _buildDetailRow(
-                'Tipo de Evento',
-                item.label,
-                Icons.event_note_rounded,
-              ),
-              _buildDetailRow(
-                'Fecha',
-                formatDate(item.recordedAt),
-                Icons.calendar_today_outlined,
-              ),
-              if (item.expectedAt != null)
-                _buildDetailRow(
-                  'Fecha esperada',
-                  formatDate(item.expectedAt),
-                  Icons.event_available_outlined,
-                ),
-              _buildDetailRow(
-                'Estado Actual',
-                item.status,
-                Icons.info_outline_rounded,
-              ),
-              const SizedBox(height: 16),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
+                const SizedBox(width: 12),
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Detalle / Observaciones:',
+                      'Detalle del Evento',
                       style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
-                        color: textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.notes ?? 'Sin observaciones',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
                         color: primaryColor,
                       ),
                     ),
+                    Text(
+                      'Chapeta: ${item.animalTag}',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: textMuted,
+                      ),
+                    ),
                   ],
+                ),
+              ],
+            ),
+            content: SizedBox(
+              width: 380,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Divider(color: borderColor),
+                  const SizedBox(height: 12),
+                  _buildDetailRow(
+                    'Tipo de Evento',
+                    item.label,
+                    Icons.event_note_rounded,
+                  ),
+                  _buildDetailRow(
+                    'Fecha',
+                    formatDate(item.recordedAt),
+                    Icons.calendar_today_outlined,
+                  ),
+                  if (item.expectedAt != null)
+                    _buildDetailRow(
+                      'Fecha esperada',
+                      formatDate(item.expectedAt),
+                      Icons.event_available_outlined,
+                    ),
+                  _buildDetailRow(
+                    'Estado Actual',
+                    item.status,
+                    Icons.info_outline_rounded,
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Detalle / Observaciones:',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                            color: textMuted,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          item.notes ?? 'Sin observaciones',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            color: primaryColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: primaryColor,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                ),
+                onPressed: () => Navigator.pop(context),
+                child: Text(
+                  'Cerrar',
+                  style: GoogleFonts.plusJakartaSans(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
           ),
         ),
-        actions: [
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: primaryColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            ),
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              'Cerrar',
-              style: GoogleFonts.plusJakartaSans(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

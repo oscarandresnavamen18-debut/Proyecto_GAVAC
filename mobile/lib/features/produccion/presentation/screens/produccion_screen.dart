@@ -1,11 +1,28 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/gavac_colors.dart';
 import '../../../../core/widgets/feature_page_widgets.dart';
+import '../../../dueno/presentation/widgets/asignacion_fincas_tab.dart';
 import '../../data/services/production_api_service.dart';
+
+class _AlwaysMaterialLocalizationsDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
+  const _AlwaysMaterialLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) async {
+    return const DefaultMaterialLocalizations();
+  }
+
+  @override
+  bool shouldReload(_AlwaysMaterialLocalizationsDelegate old) => false;
+}
 
 class ProduccionScreen extends StatefulWidget {
   const ProduccionScreen({
@@ -83,168 +100,169 @@ class _ProduccionScreenState extends State<ProduccionScreen> {
 
     final draft = await showDialog<_ProductionDraft>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          scrollable: true,
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.water_drop_outlined,
-                  color: Color(0xFF1A3A32),
-                  size: 20,
-                ),
+      useRootNavigator: false,
+      builder: (dialogContext) => Localizations(
+        locale: const Locale('es', 'CO'),
+        delegates: const [
+          _AlwaysMaterialLocalizationsDelegate(),
+          DefaultWidgetsLocalizations.delegate,
+        ],
+        child: Material(
+          type: MaterialType.transparency,
+          child: StatefulBuilder(
+            builder: (context, setDialogState) => AlertDialog(
+              scrollable: true,
+              backgroundColor: Colors.white,
+              surfaceTintColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Registrar Producción',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: const Color(0xFF1A3A32),
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
+              title: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.water_drop_outlined,
+                      color: Color(0xFF1A3A32),
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Registrar Producción',
+                      style: GoogleFonts.plusJakartaSans(
+                        color: const Color(0xFF1A3A32),
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 20),
+                    onPressed: () => Navigator.pop(dialogContext),
+                  ),
+                ],
+              ),
+              content: SizedBox(
+                width: 480,
+                child: SingleChildScrollView(
+                  child: Form(
+                    key: formKey,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CustomSelectField<int>(
+                          label: 'Animal / Chapeta *',
+                          icon: Icons.pets_outlined,
+                          value: selectedAnimalId,
+                          items: _animals
+                              .map(
+                                (animal) => DropdownMenuItem(
+                                  value: animal.id,
+                                  child: Text(animal.tag),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) {
+                              setDialogState(() => selectedAnimalId = value);
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _litersController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                          ],
+                          style: GoogleFonts.plusJakartaSans(
+                            color: const Color(0xFF1E293B),
+                            fontSize: 14,
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'Leche producida (L)',
+                            hintText: 'Ej. 15.5',
+                            suffixText: 'L',
+                            prefixIcon: Icon(Icons.water_drop_outlined),
+                            border: OutlineInputBorder(),
+                          ),
+                          validator: (value) => _validateMeasurement(
+                            value,
+                            _weightController.text,
+                            'Ingresa una cantidad válida de litros.',
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _weightController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                          ],
+                          style: GoogleFonts.plusJakartaSans(
+                            color: const Color(0xFF1E293B),
+                            fontSize: 14,
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'Peso actual (kg)',
+                            hintText: 'Ej. 450',
+                            suffixText: 'kg',
+                            prefixIcon: Icon(Icons.monitor_weight_outlined),
+                            border: OutlineInputBorder(),
+                          ),
+                          validator: (value) => _validateMeasurement(
+                            value,
+                            _litersController.text,
+                            'Ingresa un peso válido.',
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-              const Spacer(),
-              IconButton(
-                icon: const Icon(Icons.close, size: 20),
-                onPressed: () => Navigator.pop(dialogContext),
-              ),
-            ],
-          ),
-          content: SizedBox(
-            width: 480,
-            child: SingleChildScrollView(
-              child: Form(
-                key: formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    DropdownButtonFormField<int>(
-                      isExpanded: true,
-                      initialValue: selectedAnimalId,
-                      dropdownColor: Colors.white,
-                      style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFF1E293B),
-                        fontSize: 14,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Animal / Chapeta *',
-                        prefixIcon: Icon(Icons.pets_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                      items: _animals
-                          .map(
-                            (animal) => DropdownMenuItem(
-                              value: animal.id,
-                              child: Text(animal.tag),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        if (value != null) {
-                          setDialogState(() => selectedAnimalId = value);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _litersController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                      ],
-                      style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFF1E293B),
-                        fontSize: 14,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Leche producida (L)',
-                        hintText: 'Ej. 15.5',
-                        suffixText: 'L',
-                        prefixIcon: Icon(Icons.water_drop_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) => _validateMeasurement(
-                        value,
-                        _weightController.text,
-                        'Ingresa una cantidad válida de litros.',
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _weightController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                      ],
-                      style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFF1E293B),
-                        fontSize: 14,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Peso actual (kg)',
-                        hintText: 'Ej. 450',
-                        suffixText: 'kg',
-                        prefixIcon: Icon(Icons.monitor_weight_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) => _validateMeasurement(
-                        value,
-                        _litersController.text,
-                        'Ingresa un peso válido.',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          actions: [
-            OutlinedButton.icon(
-              onPressed: () => Navigator.pop(dialogContext),
-              icon: const Icon(Icons.close, size: 16),
-              label: const Text('Cancelar'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF1A3A32),
-                side: const BorderSide(color: Color(0xFF1A3A32)),
-              ),
-            ),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1A3A32),
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () async {
-                if (!formKey.currentState!.validate()) return;
-                Navigator.pop(
-                  dialogContext,
-                  _ProductionDraft(
-                    animalId: selectedAnimalId,
-                    milkLiters: _parseOptionalNumber(_litersController.text),
-                    weightKg: _parseOptionalNumber(_weightController.text),
+              actions: [
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  icon: const Icon(Icons.close, size: 16),
+                  label: const Text('Cancelar'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF1A3A32),
+                    side: const BorderSide(color: Color(0xFF1A3A32)),
                   ),
-                );
-              },
-              icon: const Icon(Icons.save_outlined, size: 16),
-              label: const Text('Guardar Registro'),
+                ),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF1A3A32),
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () async {
+                    if (!formKey.currentState!.validate()) return;
+                    Navigator.pop(
+                      dialogContext,
+                      _ProductionDraft(
+                        animalId: selectedAnimalId,
+                        milkLiters: _parseOptionalNumber(_litersController.text),
+                        weightKg: _parseOptionalNumber(_weightController.text),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.save_outlined, size: 16),
+                  label: const Text('Guardar Registro'),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -294,20 +312,33 @@ class _ProduccionScreenState extends State<ProduccionScreen> {
   Future<void> _deleteRecord(ProductionRecord record) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Eliminar registro'),
-        content: Text('¿Quieres eliminar el registro de ${record.animalTag}?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Eliminar'),
-          ),
+      useRootNavigator: false,
+      builder: (dialogContext) => Localizations(
+        locale: const Locale('es', 'CO'),
+        delegates: const [
+          _AlwaysMaterialLocalizationsDelegate(),
+          DefaultWidgetsLocalizations.delegate,
         ],
+        child: Material(
+          type: MaterialType.transparency,
+          child: AlertDialog(
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Text('Eliminar registro', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+            content: Text('¿Quieres eliminar el registro de ${record.animalTag}?', style: GoogleFonts.plusJakartaSans()),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Eliminar'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
     if (confirmed != true || !mounted) return;
@@ -352,8 +383,10 @@ class _ProduccionScreenState extends State<ProduccionScreen> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   @override

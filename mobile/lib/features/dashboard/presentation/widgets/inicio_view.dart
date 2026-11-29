@@ -1,4 +1,5 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/session/app_session.dart';
@@ -7,7 +8,7 @@ import '../../data/services/alerts_api_service.dart';
 import '../../data/services/dashboard_api_service.dart';
 import '../dashboard_modules.dart';
 
-/// Página de inicio: finca activa, bienvenida, indicadores y promedios.
+/// Página de inicio: finca activa, bienvenida por rol, accesos rápidos, composición visual, indicadores y promedios.
 class InicioView extends StatefulWidget {
   const InicioView({
     super.key,
@@ -18,14 +19,9 @@ class InicioView extends StatefulWidget {
     this.repository = const DashboardApiService(),
   });
 
-  /// Abre el módulo con el índice de [DashboardModules].
   final ValueChanged<int> onOpenModule;
-
-  /// Alarmas de la campana (null = aún cargando).
   final List<Alerta>? alertas;
   final VoidCallback? onOpenAlerts;
-
-  /// Cambia cada vez que se vuelve al inicio, para recargar los datos.
   final int refreshToken;
   final DashboardRepository repository;
 
@@ -72,6 +68,14 @@ class _InicioViewState extends State<InicioView> {
     final userName = AppSession.userName.isNotEmpty
         ? AppSession.userName
         : 'Usuario';
+    final userRoleLabel = switch (AppSession.role) {
+      'DUENO' => 'Dueño / Ganadero',
+      'ADMIN' => 'Administrador',
+      'MAYORDOMO' => 'Trabajador de Campo',
+      'VETERINARIO' => 'Veterinario',
+      _ => 'Usuario Autorizado',
+    };
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 800;
@@ -84,9 +88,15 @@ class _InicioViewState extends State<InicioView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _Header(farmName: _summary?.farmName ?? AppSession.farmName),
-                const SizedBox(height: 32),
-                _WelcomeBanner(userName: userName, isCompact: isCompact),
-                const SizedBox(height: 32),
+                const SizedBox(height: 24),
+                _WelcomeBanner(
+                  userName: userName,
+                  userRole: userRoleLabel,
+                  isCompact: isCompact,
+                ),
+                const SizedBox(height: 28),
+                _QuickActionsSection(onOpenModule: widget.onOpenModule),
+                const SizedBox(height: 28),
                 if (_error != null)
                   _ErrorBanner(message: _error!, onRetry: _load)
                 else ...[
@@ -98,7 +108,14 @@ class _InicioViewState extends State<InicioView> {
                     onOpenAlerts: widget.onOpenAlerts,
                   ),
                   const SizedBox(height: 24),
+                  _HatoCompositionCard(summary: _summary, loading: _loading),
+                  const SizedBox(height: 24),
                   _Averages(summary: _summary, loading: _loading),
+                  const SizedBox(height: 24),
+                  _RecentAlertsTimeline(
+                    alertas: widget.alertas,
+                    onOpenAlerts: widget.onOpenAlerts,
+                  ),
                 ],
               ],
             ),
@@ -109,7 +126,6 @@ class _InicioViewState extends State<InicioView> {
   }
 }
 
-/// Número con coma decimal y sin ceros sobrantes: 17.27 → "17,3", 20 → "20".
 String _number(double value) {
   final text = value.toStringAsFixed(1);
   return (text.endsWith('.0') ? text.substring(0, text.length - 2) : text)
@@ -124,6 +140,18 @@ class _Header extends StatelessWidget {
 
   final String farmName;
 
+  String get _currentDateText {
+    final now = DateTime.now();
+    final months = [
+      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+    final days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    final dayName = days[now.weekday % 7];
+    final monthName = months[now.month - 1];
+    return '$dayName, ${now.day} de $monthName de ${now.year}';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Wrap(
@@ -135,27 +163,45 @@ class _Header extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Inicio',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                color: GavacColors.primary,
-              ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.asset(
+                  'assets/imagenes/imagenLogoNuevo.png',
+                  height: 36,
+                  errorBuilder: (context, error, stackTrace) => const SizedBox(),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Panel Principal',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    color: GavacColors.primary,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 4),
             Text(
-              'Resumen general de tu finca',
-              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+              _currentDateText,
+              style: GoogleFonts.plusJakartaSans(fontSize: 13, color: GavacColors.textSecondary, fontWeight: FontWeight.w600),
             ),
           ],
         ),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(30),
             border: Border.all(color: const Color(0xFFE2E8F0)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.02),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -171,8 +217,8 @@ class _Header extends StatelessWidget {
                   farmName.isNotEmpty ? farmName : 'Sin finca asignada',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontWeight: FontWeight.w700,
                     color: GavacColors.textPrimary,
                   ),
                 ),
@@ -186,16 +232,21 @@ class _Header extends StatelessWidget {
 }
 
 class _WelcomeBanner extends StatelessWidget {
-  const _WelcomeBanner({required this.userName, required this.isCompact});
+  const _WelcomeBanner({
+    required this.userName,
+    required this.userRole,
+    required this.isCompact,
+  });
 
   final String userName;
+  final String userRole;
   final bool isCompact;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      height: isCompact ? 190 : 220,
+      height: isCompact ? 200 : 230,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         image: DecorationImage(
@@ -212,31 +263,409 @@ class _WelcomeBanner extends StatelessWidget {
             end: Alignment.centerRight,
             colors: [
               GavacColors.primary.withValues(alpha: 0.95),
-              GavacColors.primary.withValues(alpha: 0.6),
+              GavacColors.primary.withValues(alpha: 0.65),
               Colors.transparent,
             ],
           ),
         ),
-        padding: EdgeInsets.all(isCompact ? 20 : 40),
+        padding: EdgeInsets.all(isCompact ? 20 : 36),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                userRole.toUpperCase(),
+                style: GoogleFonts.plusJakartaSans(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.8,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
             Text(
-              'Bienvenido, $userName',
-              style: TextStyle(
+              'Hola, $userName',
+              style: GoogleFonts.plusJakartaSans(
                 color: Colors.white,
-                fontSize: isCompact ? 22 : 32,
+                fontSize: isCompact ? 24 : 32,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'Este es el estado actual de tu\nactivo ganadero hoy.',
-              style: TextStyle(color: Colors.white, fontSize: 14),
+            const SizedBox(height: 6),
+            Text(
+              'Consulta el estado de tu activo ganadero y realiza tus actividades diarias.',
+              style: GoogleFonts.plusJakartaSans(
+                color: Colors.white70,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _QuickActionsSection extends StatelessWidget {
+  const _QuickActionsSection({required this.onOpenModule});
+
+  final ValueChanged<int> onOpenModule;
+
+  @override
+  Widget build(BuildContext context) {
+    final actions = [
+      (
+        'Registrar animal',
+        Icons.add_circle_outline,
+        const Color(0xFF10B981),
+        const Color(0xFFECFDF5),
+        DashboardModules.registro,
+      ),
+      (
+        'Consultar ganado',
+        Icons.pets_outlined,
+        const Color(0xFF2563EB),
+        const Color(0xFFEFF6FF),
+        DashboardModules.registro,
+      ),
+      (
+        'Atención sanitaria',
+        Icons.medical_services_outlined,
+        const Color(0xFF059669),
+        const Color(0xFFECFDF5),
+        DashboardModules.sanidad,
+      ),
+      (
+        'Registrar producción',
+        Icons.water_drop_outlined,
+        const Color(0xFF0284C7),
+        const Color(0xFFF0F9FF),
+        DashboardModules.produccion,
+      ),
+      (
+        'Consultar reportes',
+        Icons.bar_chart_outlined,
+        const Color(0xFF7C3AED),
+        const Color(0xFFF5F3FF),
+        DashboardModules.reportes,
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Accesos Rápidos',
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: GavacColors.primary,
+          ),
+        ),
+        const SizedBox(height: 12),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: actions.map((act) {
+              return Padding(
+                padding: const EdgeInsets.only(right: 12.0),
+                child: InkWell(
+                  onTap: () => onOpenModule(act.$5),
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFF1F5F9)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.02),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: act.$4,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(act.$2, color: act.$3, size: 20),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          act.$1,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: GavacColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HatoCompositionCard extends StatelessWidget {
+  const _HatoCompositionCard({required this.summary, required this.loading});
+
+  final DashboardSummary? summary;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = summary ?? const DashboardSummary();
+    final total = s.totalAnimales > 0 ? s.totalAnimales : 1;
+    final hembrasPercent = (s.hembras * 100 / total).clamp(0, 100).toDouble();
+    final machosPercent = (s.machos * 100 / total).clamp(0, 100).toDouble();
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFF1F5F9)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              Text(
+                'Composición Visual del Hato',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: GavacColors.primary,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFECFDF5),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '${s.totalAnimales} Activos',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF059669),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+              height: 12,
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: hembrasPercent.round(),
+                    child: Container(color: const Color(0xFFEC4899)),
+                  ),
+                  Expanded(
+                    flex: machosPercent.round() > 0 ? machosPercent.round() : 1,
+                    child: Container(color: const Color(0xFF2563EB)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 20,
+            runSpacing: 10,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 12,
+                    height: 12,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFEC4899),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Hembras: ${s.hembras} (${hembrasPercent.toStringAsFixed(0)}%)',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: GavacColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 12,
+                    height: 12,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF2563EB),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Machos: ${s.machos} (${machosPercent.toStringAsFixed(0)}%)',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: GavacColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RecentAlertsTimeline extends StatelessWidget {
+  const _RecentAlertsTimeline({this.alertas, this.onOpenAlerts});
+
+  final List<Alerta>? alertas;
+  final VoidCallback? onOpenAlerts;
+
+  @override
+  Widget build(BuildContext context) {
+    final list = alertas ?? [];
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFF1F5F9)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              Text(
+                'Actividad Reciente y Alertas Sanitaras',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: GavacColors.primary,
+                ),
+              ),
+              if (onOpenAlerts != null)
+                TextButton(
+                  onPressed: onOpenAlerts,
+                  child: Text(
+                    'Ver todas (${list.length})',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: GavacColors.primary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (list.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Center(
+                child: Text(
+                  'No hay alertas prioritarias registradas.',
+                  style: GoogleFonts.plusJakartaSans(color: GavacColors.textMuted, fontSize: 13),
+                ),
+              ),
+            )
+          else
+            Column(
+              children: list.take(3).map((alerta) {
+                final isHigh = alerta.esAlta;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: isHigh ? const Color(0xFFFEF2F2) : const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        isHigh ? Icons.warning_amber_rounded : Icons.info_outline,
+                        color: isHigh ? const Color(0xFFDC2626) : const Color(0xFFD97706),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              alerta.titulo,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                                color: isHigh ? const Color(0xFFDC2626) : const Color(0xFFD97706),
+                              ),
+                            ),
+                            Text(
+                              alerta.detalle,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12,
+                                color: GavacColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+        ],
       ),
     );
   }
@@ -265,6 +694,7 @@ class _ErrorBanner extends StatelessWidget {
           Text(
             'No se pudo cargar el resumen: $message',
             textAlign: TextAlign.center,
+            style: GoogleFonts.plusJakartaSans(),
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
@@ -306,8 +736,8 @@ class _StatCards extends StatelessWidget {
             '${_plural(s.hembras, 'hembra', 'hembras')} · '
             '${_plural(s.machos, 'macho', 'machos')}',
         icon: Icons.grid_view,
-        iconColor: const Color(0xFF64748B),
-        iconBg: const Color(0xFFF1F5F9),
+        iconColor: const Color(0xFF2563EB),
+        iconBg: const Color(0xFFEFF6FF),
         onTap: () => onOpenModule(DashboardModules.registro),
       ),
       _StatCard(
@@ -315,8 +745,8 @@ class _StatCards extends StatelessWidget {
         value: value(s.animalesEnTratamiento),
         detail: 'Animales con tratamiento activo',
         icon: Icons.shield_outlined,
-        iconColor: const Color(0xFF10B981),
-        iconBg: const Color(0xFFD1FAE5),
+        iconColor: const Color(0xFF059669),
+        iconBg: const Color(0xFFECFDF5),
         onTap: () => onOpenModule(DashboardModules.sanidad),
       ),
       _StatCard(
@@ -326,8 +756,8 @@ class _StatCards extends StatelessWidget {
             ? 'Sin partos en los próximos 30 días'
             : '${_plural(s.partosProximos, 'parto', 'partos')} en 30 días',
         icon: Icons.favorite_border,
-        iconColor: const Color(0xFFEF4444),
-        iconBg: const Color(0xFFFEE2E2),
+        iconColor: const Color(0xFFDC2626),
+        iconBg: const Color(0xFFFEF2F2),
         onTap: () => onOpenModule(DashboardModules.reproduccion),
       ),
       _StatCard(
@@ -339,8 +769,8 @@ class _StatCards extends StatelessWidget {
             ? 'Todo en orden'
             : '${_plural(alertas!.where((a) => a.esAlta).length, 'urgente', 'urgentes')} · toca para ver',
         icon: Icons.warning_amber_rounded,
-        iconColor: const Color(0xFFF59E0B),
-        iconBg: const Color(0xFFFEF3C7),
+        iconColor: const Color(0xFFD97706),
+        iconBg: const Color(0xFFFFFBEB),
         onTap: onOpenAlerts,
       ),
     ];
@@ -349,7 +779,7 @@ class _StatCards extends StatelessWidget {
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 800;
         final columns = compact ? (constraints.maxWidth < 420 ? 1 : 2) : 4;
-        final spacing = compact ? 12.0 : 24.0;
+        final spacing = compact ? 12.0 : 20.0;
         final cardWidth =
             (constraints.maxWidth - spacing * (columns - 1)) / columns;
         return Wrap(
@@ -389,13 +819,14 @@ class _StatCard extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
       child: Container(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFF1F5F9)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
+              color: Colors.black.withValues(alpha: 0.02),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -404,30 +835,38 @@ class _StatCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: iconBg,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: iconColor, size: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: GavacColors.textSecondary,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: iconColor, size: 22),
+                ),
+              ],
             ),
-            const SizedBox(height: 20),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: Colors.grey[600],
-                letterSpacing: 0.5,
-              ),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Text(
               value,
-              style: const TextStyle(
+              style: GoogleFonts.plusJakartaSans(
                 fontSize: 32,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w900,
                 color: GavacColors.primary,
               ),
             ),
@@ -436,7 +875,11 @@ class _StatCard extends StatelessWidget {
               detail,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: GavacColors.textSecondary,
+              ),
             ),
           ],
         ),
@@ -445,7 +888,6 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-/// Promedios de la finca: peso del hato y producción de leche.
 class _Averages extends StatelessWidget {
   const _Averages({required this.summary, required this.loading});
 
@@ -489,14 +931,14 @@ class _Averages extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: const Color(0xFFF1F5F9)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Promedios de la finca',
-            style: TextStyle(
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 16,
               fontWeight: FontWeight.w800,
               color: GavacColors.primary,
@@ -511,21 +953,30 @@ class _Averages extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, color: GavacColors.primary),
-                    const SizedBox(width: 12),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: GavacColors.primary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(icon, color: GavacColors.primary, size: 22),
+                    ),
+                    const SizedBox(width: 14),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           label,
-                          style: TextStyle(
+                          style: GoogleFonts.plusJakartaSans(
                             fontSize: 12,
-                            color: Colors.grey[600],
+                            fontWeight: FontWeight.w600,
+                            color: GavacColors.textSecondary,
                           ),
                         ),
+                        const SizedBox(height: 2),
                         Text(
                           value,
-                          style: const TextStyle(
+                          style: GoogleFonts.plusJakartaSans(
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
                             color: GavacColors.textPrimary,

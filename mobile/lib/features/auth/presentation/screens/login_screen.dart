@@ -1,5 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/network/api_client.dart';
@@ -9,8 +10,6 @@ import '../../../../core/session/app_session.dart';
 import '../../data/services/auth_api_service.dart';
 import '../widgets/captcha_widget.dart';
 
-/// Tipos de usuario que pueden iniciar sesión. El valor coincide con el enum
-/// `UserRole` del backend; "Trabajador de campo" corresponde a `MAYORDOMO`.
 enum LoginUserType {
   admin('ADMIN', 'Administrador', Icons.admin_panel_settings_outlined),
   trabajadorCampo(
@@ -64,11 +63,11 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (_) {}
   }
 
-  static const String welcomeTitle = 'Bienvenido';
+  static const String welcomeTitle = 'Bienvenido a GAVAC';
   static const String welcomeSubtitle =
-      'Ingresa tus credenciales para acceder.';
-  static const String userTypeLabel = 'Tipo de usuario';
-  static const String userTypeHint = 'Selecciona tu tipo de usuario';
+      'Ingresa tus datos para acceder al sistema de gestión ganadera.';
+  static const String userTypeLabel = 'Tipo de Usuario';
+  static const String userTypeHint = 'Selecciona tu rol en la finca';
   static const String emailLabel = 'Correo Electrónico';
   static const String emailHint = 'correo@ejemplo.com';
   static const String passwordLabel = 'Contraseña';
@@ -85,8 +84,6 @@ class _LoginScreenState extends State<LoginScreen> {
       _isDarkMode ? const Color(0xFFCBD5E1) : GavacColors.textSecondary;
   Color get _fieldBackground =>
       _isDarkMode ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);
-  Color get _fieldBorder =>
-      _isDarkMode ? const Color(0xFF334155) : const Color(0xFFD1D5DB);
 
   @override
   void dispose() {
@@ -98,7 +95,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
     if (kIsWeb && _captchaToken == null) {
-      _showMessage('Completa la verificación reCAPTCHA.');
+      _showMessage('Completa la verificación de seguridad reCAPTCHA.');
       return;
     }
 
@@ -120,7 +117,6 @@ class _LoginScreenState extends State<LoginScreen> {
       try {
         await AppSession.loadProfile();
       } catch (error) {
-        // El dashboard funciona sin el perfil; el backend sigue validando permisos.
         debugPrint('No se pudo cargar el perfil: $error');
       }
       if (!mounted) return;
@@ -129,7 +125,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       _resetCaptcha?.call();
       _showMessage(switch (error.statusCode) {
-        0 => 'No se pudo conectar con el servicio. Inténtalo de nuevo.',
+        0 => 'No se pudo conectar con el servidor. Revisa tu conexión a internet.',
         401 => 'Correo o contraseña incorrectos.',
         403 =>
           'Esta cuenta no está registrada como ${_userType!.label.toLowerCase()}.',
@@ -137,7 +133,7 @@ class _LoginScreenState extends State<LoginScreen> {
       });
     } on FormatException {
       if (mounted) {
-        _showMessage('El servicio respondió con un formato no válido.');
+        _showMessage('El servidor respondió con un formato de datos no válido.');
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -145,8 +141,15 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+        backgroundColor: GavacColors.primary,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
   }
 
   Widget _buildCaptcha() => CaptchaWidget(
@@ -167,7 +170,11 @@ class _LoginScreenState extends State<LoginScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Restablecer contraseña'),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            'Restablecer contraseña',
+            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, color: GavacColors.primary),
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -176,7 +183,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   controller: emailController,
                   keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(
-                    labelText: 'Correo principal o alternativo verificado',
+                    labelText: 'Correo principal o alternativo',
+                    prefixIcon: Icon(Icons.email_outlined),
                   ),
                 ),
                 if (codeSent) ...[
@@ -187,13 +195,16 @@ class _LoginScreenState extends State<LoginScreen> {
                     maxLength: 8,
                     decoration: const InputDecoration(
                       labelText: 'Código de 8 dígitos',
+                      prefixIcon: Icon(Icons.verified_outlined),
                     ),
                   ),
+                  const SizedBox(height: 12),
                   TextField(
                     controller: passwordController,
                     obscureText: true,
                     decoration: const InputDecoration(
-                      labelText: 'Nueva contraseña',
+                      labelText: 'Nueva contraseña (mín. 10 caracteres)',
+                      prefixIcon: Icon(Icons.lock_outline),
                     ),
                   ),
                 ],
@@ -205,7 +216,8 @@ class _LoginScreenState extends State<LoginScreen> {
               onPressed: busy ? null : () => Navigator.pop(dialogContext),
               child: const Text('Cancelar'),
             ),
-            FilledButton(
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: GavacColors.primary),
               onPressed: busy
                   ? null
                   : () async {
@@ -213,12 +225,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       if (codeSent &&
                           (codeController.text.length != 8 ||
                               passwordController.text.length < 10)) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Ingresa el código y una contraseña de al menos 10 caracteres.',
-                            ),
-                          ),
+                        _showMessage(
+                          'Ingresa el código de 8 dígitos y una contraseña de al menos 10 caracteres.',
                         );
                         return;
                       }
@@ -234,37 +242,29 @@ class _LoginScreenState extends State<LoginScreen> {
                           if (!context.mounted) return;
                           Navigator.pop(dialogContext);
                           _showMessage(
-                            'Contraseña restablecida. Ya puedes iniciar sesión.',
+                            'Contraseña restablecida. Ya puedes ingresar.',
                           );
                         } else {
                           await widget.repository.requestPasswordReset(email);
                           if (!context.mounted) return;
                           setDialogState(() => codeSent = true);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Si el correo está asociado, recibirás un código de verificación.',
-                              ),
-                            ),
+                          _showMessage(
+                            'Código enviado al correo electrónico ingresado.',
                           );
                         }
                       } on ApiException catch (error) {
                         if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                error.statusCode == 0
-                                    ? 'No se pudo conectar con el servicio.'
-                                    : 'No se pudo completar la solicitud. Revisa el código e inténtalo de nuevo.',
-                              ),
-                            ),
+                          _showMessage(
+                            error.statusCode == 0
+                                ? 'No se pudo conectar con el servidor.'
+                                : 'Código o datos incorrectos. Revisa e intenta nuevamente.',
                           );
                         }
                       } finally {
                         if (context.mounted) setDialogState(() => busy = false);
                       }
                     },
-              child: Text(codeSent ? 'Confirmar' : 'Enviar código'),
+              child: Text(codeSent ? 'Confirmar Nueva Contraseña' : 'Enviar Código'),
             ),
           ],
         ),
@@ -288,7 +288,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildDesktopLayout() {
     return Row(
       children: [
-        // LADO IZQUIERDO - Imagen de fondo con Buey Nelore blanco (imagenLoginNuevo.jpg)
+        // LADO IZQUIERDO - Imagen de marca Nelore (imagenLoginNuevo.jpg)
         Expanded(
           flex: 1,
           child: Container(
@@ -310,8 +310,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.black.withValues(alpha: 0.25),
-                          Colors.black.withValues(alpha: 0.55),
+                          Colors.black.withValues(alpha: 0.2),
+                          Colors.black.withValues(alpha: 0.6),
                         ],
                       ),
                     ),
@@ -327,23 +327,22 @@ class _LoginScreenState extends State<LoginScreen> {
                         Image.asset(
                           'assets/imagenes/imagenLogoNuevo.png',
                           height: 110,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Text(
-                                'GAVAC',
-                                style: TextStyle(
-                                  fontSize: 64,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.white,
-                                ),
-                              ),
+                          errorBuilder: (context, error, stackTrace) => Text(
+                            'GAVAC',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 64,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 24),
-                        const Text(
-                          'Tecnología inteligente\npara la gestión del campo.',
+                        Text(
+                          'Control inteligente y sencillo\npara el campo ganadero.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: GoogleFonts.plusJakartaSans(
                             fontSize: 22,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight.w600,
                             color: Colors.white,
                             height: 1.4,
                           ),
@@ -375,8 +374,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       Text(
                         welcomeTitle,
-                        style: TextStyle(
-                          fontSize: 36,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 32,
                           fontWeight: FontWeight.w800,
                           color: _isDarkMode
                               ? const Color(0xFFB7D8CC)
@@ -386,12 +385,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 8),
                       Text(
                         welcomeSubtitle,
-                        style: TextStyle(fontSize: 16, color: _mutedText),
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 15,
+                          color: _mutedText,
+                        ),
                       ),
-                      const SizedBox(height: 48),
+                      const SizedBox(height: 36),
 
                       _buildUserTypeField(),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 20),
 
                       _buildTextField(
                         label: emailLabel,
@@ -400,7 +402,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         keyboardType: TextInputType.emailAddress,
                         prefixIcon: Icons.email_outlined,
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 20),
 
                       _buildPasswordField(),
                       Align(
@@ -409,10 +411,17 @@ class _LoginScreenState extends State<LoginScreen> {
                           onPressed: _isLoading
                               ? null
                               : _showPasswordResetDialog,
-                          child: const Text('¿Olvidaste tu contraseña?'),
+                          child: Text(
+                            '¿Olvidaste tu contraseña?',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                              color: GavacColors.primary,
+                            ),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 24),
                       if (kIsWeb) ...[
                         _buildCaptcha(),
                         const SizedBox(height: 20),
@@ -420,18 +429,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
                       SizedBox(
                         width: double.infinity,
-                        height: 56,
+                        height: 54,
                         child: ElevatedButton(
                           onPressed: _isLoading ? null : _handleLogin,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: GavacColors.primary,
                             foregroundColor: Colors.white,
-                            elevation: 8,
-                            shadowColor: GavacColors.primary.withValues(
-                              alpha: 0.3,
-                            ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(14),
                             ),
                           ),
                           child: _isLoading
@@ -445,11 +450,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   ),
                                 )
-                              : const Text(
+                              : Text(
                                   buttonText,
-                                  style: TextStyle(
+                                  style: GoogleFonts.plusJakartaSans(
                                     fontSize: 16,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
                         ),
@@ -463,11 +468,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           },
                           child: Text(
                             registerText,
-                            style: TextStyle(
-                              color: _isDarkMode
-                                  ? const Color(0xFFB7D8CC)
-                                  : GavacColors.primary,
-                              fontWeight: FontWeight.w600,
+                            style: GoogleFonts.plusJakartaSans(
+                              color: GavacColors.primary,
+                              fontWeight: FontWeight.w700,
                               fontSize: 14,
                             ),
                           ),
@@ -487,29 +490,29 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildMobileLayout() {
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(28.0),
         child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 32),
+              const SizedBox(height: 20),
               Center(
                 child: Image.asset(
                   'assets/imagenes/imagenLogoNuevo.png',
                   height: 80,
                   errorBuilder: (context, error, stackTrace) => Container(
-                    width: 90,
-                    height: 90,
+                    width: 80,
+                    height: 80,
                     decoration: BoxDecoration(
                       color: GavacColors.primary,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Center(
+                    child: Center(
                       child: Text(
                         'G',
-                        style: TextStyle(
-                          fontSize: 44,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 40,
                           fontWeight: FontWeight.w900,
                           color: Colors.white,
                         ),
@@ -518,23 +521,26 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 28),
               Text(
                 welcomeTitle,
-                style: TextStyle(
-                  fontSize: 32,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 28,
                   fontWeight: FontWeight.w800,
                   color: _isDarkMode
                       ? const Color(0xFFB7D8CC)
                       : GavacColors.primary,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
                 welcomeSubtitle,
-                style: TextStyle(fontSize: 14, color: _mutedText),
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  color: _mutedText,
+                ),
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 32),
 
               _buildUserTypeField(),
               const SizedBox(height: 20),
@@ -553,10 +559,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: _isLoading ? null : _showPasswordResetDialog,
-                  child: const Text('¿Olvidaste tu contraseña?'),
+                  child: Text(
+                    '¿Olvidaste tu contraseña?',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 24),
               if (kIsWeb) ...[_buildCaptcha(), const SizedBox(height: 20)],
 
               SizedBox(
@@ -567,9 +579,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: GavacColors.primary,
                     foregroundColor: Colors.white,
-                    elevation: 4,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                   child: _isLoading
@@ -583,11 +594,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                         )
-                      : const Text(
+                      : Text(
                           buttonText,
-                          style: TextStyle(
+                          style: GoogleFonts.plusJakartaSans(
                             fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                 ),
@@ -601,11 +612,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   },
                   child: Text(
                     registerText,
-                    style: TextStyle(
-                      color: _isDarkMode
-                          ? const Color(0xFFB7D8CC)
-                          : GavacColors.primary,
-                      fontWeight: FontWeight.w600,
+                    style: GoogleFonts.plusJakartaSans(
+                      color: GavacColors.primary,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -617,21 +626,15 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  InputBorder _fieldBorderStyle({Color? color, double width = 1}) =>
-      OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: color ?? _fieldBorder, width: width),
-      );
-
   Widget _buildUserTypeField() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           userTypeLabel,
-          style: TextStyle(
+          style: GoogleFonts.plusJakartaSans(
             fontSize: 14,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
             color: _formText,
           ),
         ),
@@ -641,25 +644,15 @@ class _LoginScreenState extends State<LoginScreen> {
           initialValue: _userType,
           isExpanded: true,
           dropdownColor: _formBackground,
-          style: TextStyle(color: _formText, fontSize: 16),
-          hint: Text(userTypeHint, style: TextStyle(color: _mutedText)),
+          style: GoogleFonts.plusJakartaSans(color: _formText, fontSize: 15, fontWeight: FontWeight.w600),
+          hint: Text(userTypeHint, style: GoogleFonts.plusJakartaSans(color: _mutedText, fontSize: 14)),
           decoration: InputDecoration(
             prefixIcon: Icon(
               _userType?.icon ?? Icons.badge_outlined,
-              color: _mutedText,
+              color: GavacColors.primary,
             ),
             filled: true,
             fillColor: _fieldBackground,
-            border: _fieldBorderStyle(),
-            enabledBorder: _fieldBorderStyle(),
-            focusedBorder: _fieldBorderStyle(
-              color: GavacColors.primary,
-              width: 2,
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
           ),
           items: [
             for (final type in LoginUserType.values)
@@ -687,9 +680,9 @@ class _LoginScreenState extends State<LoginScreen> {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: GoogleFonts.plusJakartaSans(
             fontSize: 14,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
             color: _formText,
           ),
         ),
@@ -697,33 +690,14 @@ class _LoginScreenState extends State<LoginScreen> {
         TextFormField(
           controller: controller,
           keyboardType: keyboardType,
-          style: TextStyle(color: _formText),
+          style: GoogleFonts.plusJakartaSans(color: _formText, fontSize: 15),
           cursorColor: GavacColors.primary,
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(color: _mutedText),
-            prefixIcon: Icon(prefixIcon, color: _mutedText),
+            hintStyle: GoogleFonts.plusJakartaSans(color: _mutedText, fontSize: 14),
+            prefixIcon: Icon(prefixIcon, color: GavacColors.primary),
             filled: true,
             fillColor: _fieldBackground,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: _fieldBorder),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: _fieldBorder),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: GavacColors.primary,
-                width: 2,
-              ),
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
           ),
           validator: (value) {
             if (value == null || value.isEmpty) {
@@ -742,9 +716,9 @@ class _LoginScreenState extends State<LoginScreen> {
       children: [
         Text(
           passwordLabel,
-          style: TextStyle(
+          style: GoogleFonts.plusJakartaSans(
             fontSize: 14,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
             color: _formText,
           ),
         ),
@@ -752,12 +726,12 @@ class _LoginScreenState extends State<LoginScreen> {
         TextFormField(
           controller: _passwordController,
           obscureText: _obscurePassword,
-          style: TextStyle(color: _formText),
+          style: GoogleFonts.plusJakartaSans(color: _formText, fontSize: 15),
           cursorColor: GavacColors.primary,
           decoration: InputDecoration(
             hintText: passwordHint,
-            hintStyle: TextStyle(color: _mutedText),
-            prefixIcon: Icon(Icons.lock_outline, color: _mutedText),
+            hintStyle: GoogleFonts.plusJakartaSans(color: _mutedText, fontSize: 14),
+            prefixIcon: const Icon(Icons.lock_outline, color: GavacColors.primary),
             suffixIcon: IconButton(
               icon: Icon(
                 _obscurePassword
@@ -771,25 +745,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             filled: true,
             fillColor: _fieldBackground,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: _fieldBorder),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: _fieldBorder),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: GavacColors.primary,
-                width: 2,
-              ),
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
           ),
           validator: (value) {
             if (value == null || value.isEmpty) {

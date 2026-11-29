@@ -1,4 +1,5 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/gavac_colors.dart';
@@ -58,7 +59,6 @@ class _AdministracionScreenState extends State<AdministracionScreen> {
       context,
       MaterialPageRoute<void>(builder: (_) => screen),
     );
-    // Al volver se refrescan los datos que pudieron cambiar.
     if (mounted) _load();
   }
 
@@ -68,7 +68,7 @@ class _AdministracionScreenState extends State<AdministracionScreen> {
     final panels = [
       _Panel(
         title: 'Fincas Registradas',
-        emptyText: 'No hay fincas registradas',
+        emptyText: 'No hay fincas registradas aún.',
         loading: _loading,
         error: _error,
         onRetry: _load,
@@ -84,7 +84,7 @@ class _AdministracionScreenState extends State<AdministracionScreen> {
       ),
       _Panel(
         title: 'Usuarios y Permisos',
-        emptyText: 'No hay veterinarios ni trabajadores registrados',
+        emptyText: 'No hay veterinarios ni trabajadores registrados aún.',
         loading: _loading,
         error: _error,
         onRetry: _load,
@@ -116,9 +116,9 @@ class _AdministracionScreenState extends State<AdministracionScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Administración',
-                    style: TextStyle(
+                    style: GoogleFonts.plusJakartaSans(
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
                       color: GavacColors.primary,
@@ -126,8 +126,8 @@ class _AdministracionScreenState extends State<AdministracionScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Fincas, usuarios y permisos por módulo',
-                    style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                    'Gestión de fincas, usuarios y permisos por módulo.',
+                    style: GoogleFonts.plusJakartaSans(fontSize: 14, color: GavacColors.textSecondary),
                   ),
                 ],
               ),
@@ -139,45 +139,17 @@ class _AdministracionScreenState extends State<AdministracionScreen> {
                     onPressed: () => _open(const GestionFincasAdminScreen()),
                     icon: const Icon(Icons.agriculture_outlined, size: 18),
                     label: const Text('Gestionar Fincas'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: GavacColors.primary,
-                      side: const BorderSide(
-                        color: GavacColors.primary,
-                        width: 1.5,
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 14,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      textStyle: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
                   ),
                   ElevatedButton.icon(
                     onPressed: () => _open(const GestionUsuariosAdminScreen()),
                     icon: const Icon(Icons.person_add_alt_1, size: 18),
                     label: const Text('Gestionar Usuarios'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: GavacColors.primary,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 14,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      textStyle: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
                   ),
                 ],
               ),
             ],
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 28),
           if (isCompact)
             Column(children: [panels[0], const SizedBox(height: 16), panels[1]])
           else
@@ -232,7 +204,7 @@ class _Panel extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Column(
           children: [
-            Text(error!, textAlign: TextAlign.center),
+            Text(error!, textAlign: TextAlign.center, style: GoogleFonts.plusJakartaSans()),
             const SizedBox(height: 8),
             OutlinedButton(onPressed: onRetry, child: const Text('Reintentar')),
           ],
@@ -244,7 +216,7 @@ class _Panel extends StatelessWidget {
         child: Center(
           child: Text(
             emptyText,
-            style: TextStyle(color: Colors.grey[500], fontSize: 14),
+            style: GoogleFonts.plusJakartaSans(color: GavacColors.textMuted, fontSize: 14),
           ),
         ),
       );
@@ -256,14 +228,14 @@ class _Panel extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               title: Text(
                 row.title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.w700,
                   color: GavacColors.textPrimary,
                 ),
               ),
               subtitle: Text(
                 row.subtitle,
-                style: const TextStyle(color: GavacColors.textSecondary),
+                style: GoogleFonts.plusJakartaSans(color: GavacColors.textSecondary, fontSize: 13),
               ),
             ),
         ],
@@ -275,7 +247,7 @@ class _Panel extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: const Color(0xFFF1F5F9)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -289,7 +261,7 @@ class _Panel extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 18,
               fontWeight: FontWeight.w800,
               color: GavacColors.primary,
