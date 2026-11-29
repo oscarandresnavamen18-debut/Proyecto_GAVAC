@@ -110,3 +110,12 @@ def test_random_jwt_secret_is_accepted_in_production():
     assert make_settings(
         environment="production", jwt_secret_key="Qm9iL2xhX3ZhY2FfZXN0YV9lbl9lbF9jb3JyYWw"
     )
+
+
+def test_database_url_parses_password_with_at_symbol():
+    settings = make_settings(
+        database_url="postgresql://postgres:p@ss@word@localhost:5432/gestion_ganadera"
+    )
+    assert "postgresql+psycopg://" in settings.database_url
+    assert "p%40ss%40word" in settings.database_url
+

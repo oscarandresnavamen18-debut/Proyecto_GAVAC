@@ -13,7 +13,7 @@ class ApiException implements Exception {
 
 class ApiClient {
   static const _defaultProductionUrl =
-      'https://proyectogavac-production.up.railway.app';
+      'https://proyectogavac-production-5d885b13.up.railway.app';
 
   static const _configuredBaseUrl = String.fromEnvironment(
     'API_BASE_URL',

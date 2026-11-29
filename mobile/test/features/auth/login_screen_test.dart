@@ -14,12 +14,11 @@ class _FakeAuthRepository implements AuthRepository {
   Future<AuthResult> login({
     required String email,
     required String password,
-    required String role,
     String? captchaToken,
   }) async {
-    logins.add('$email|$role');
+    logins.add(email);
     if (loginError != null) throw loginError!;
-    return AuthResult(accessToken: 'token-de-prueba', role: role);
+    return const AuthResult(accessToken: 'token-de-prueba', role: 'ADMIN');
   }
 
   @override
@@ -56,11 +55,7 @@ class _FakeAuthRepository implements AuthRepository {
       const AlternateEmailStatus();
 }
 
-Future<void> _fillAndSubmit(WidgetTester tester, String userType) async {
-  await tester.tap(find.byKey(const Key('login_user_type')));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(userType).last);
-  await tester.pumpAndSettle();
+Future<void> _fillAndSubmit(WidgetTester tester) async {
   await tester.enterText(find.byType(TextFormField).at(0), 'admin@finca.com');
   await tester.enterText(find.byType(TextFormField).at(1), 'Clave12345');
   await tester.tap(find.text('Entrar al Sistema'));
@@ -87,44 +82,24 @@ void main() {
     );
   }
 
-  testWidgets('requires choosing the user type', (tester) async {
+  testWidgets('logs in and opens the dashboard', (tester) async {
     final repository = _FakeAuthRepository();
     await pumpLogin(tester, repository);
 
-    await tester.tap(find.text('Entrar al Sistema'));
-    await tester.pumpAndSettle();
+    await _fillAndSubmit(tester);
 
-    expect(find.text('Selecciona el tipo de usuario'), findsOneWidget);
-    expect(repository.logins, isEmpty);
-  });
-
-  testWidgets('sends the selected role and opens the dashboard', (
-    tester,
-  ) async {
-    final repository = _FakeAuthRepository();
-    await pumpLogin(tester, repository);
-
-    await _fillAndSubmit(tester, 'Veterinario');
-
-    expect(repository.logins, ['admin@finca.com|VETERINARIO']);
+    expect(repository.logins, ['admin@finca.com']);
     expect(AppSession.accessToken, 'token-de-prueba');
-    expect(AppSession.role, 'VETERINARIO');
     expect(find.text('Dashboard de prueba'), findsOneWidget);
   });
 
-  testWidgets('explains when the account has another user type', (
-    tester,
-  ) async {
+  testWidgets('shows error message when credentials are invalid', (tester) async {
     final repository = _FakeAuthRepository()
-      ..loginError = const ApiException(403, 'rol');
+      ..loginError = const ApiException(401, 'Credenciales inválidas');
     await pumpLogin(tester, repository);
 
-    await _fillAndSubmit(tester, 'Trabajador de campo');
+    await _fillAndSubmit(tester);
 
-    expect(
-      find.text('Esta cuenta no está registrada como trabajador de campo.'),
-      findsOneWidget,
-    );
-    expect(AppSession.accessToken, isNull);
+    expect(find.text('Correo o contraseña incorrectos.'), findsOneWidget);
   });
 }

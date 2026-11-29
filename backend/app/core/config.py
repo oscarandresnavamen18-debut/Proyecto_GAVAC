@@ -1,10 +1,10 @@
 import json
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, quote, unquote
 
 from typing import Optional
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy.engine import URL
+from sqlalchemy.engine import URL, make_url
 
 
 PLACEHOLDER_SECRET_MARKERS = (
@@ -46,28 +46,130 @@ class Settings(BaseSettings):
             return values
 
         environment = str(values.get("environment") or "production").strip().lower()
-        database_url = values.get("database_url")
+
+        database_url = (
+            values.get("database_url")
+            or values.get("DATABASE_PRIVATE_URL")
+            or values.get("DATABASE_PUBLIC_URL")
+            or values.get("POSTGRES_URL")
+            or values.get("PGURL")
+        )
+
+        password = (
+            values.get("postgres_password")
+            or values.get("pgpassword")
+            or values.get("POSTGRES_PASSWORD")
+            or values.get("PGPASSWORD")
+            or ""
+        )
+        if isinstance(password, SecretStr):
+            password = password.get_secret_value()
+
         if isinstance(database_url, str):
             database_url = database_url.strip().strip("'\"")
+            if database_url.startswith("sqlite:"):
+                values["database_url"] = database_url
+                return values
+            while ":///" in database_url:
+                database_url = database_url.replace(":///", "://")
+            while database_url.count("://") > 1:
+                parts = database_url.split("://", 1)
+                database_url = parts[0] + "://" + parts[1].replace("://", "")
+
         if database_url:
-            if database_url.startswith("postgres://"):
-                database_url = database_url.replace("postgres://", "postgresql+psycopg://", 1)
-            elif database_url.startswith("postgresql://") and not database_url.startswith("postgresql+"):
-                database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
-            values["database_url"] = database_url
-            return values
+            has_unescaped_at = False
+            if "://" in database_url:
+                _, rest_check = database_url.split("://", 1)
+                path_idx_check = rest_check.find("/")
+                auth_part_check = rest_check[:path_idx_check] if path_idx_check != -1 else rest_check
+                if auth_part_check.count("@") > 1:
+                    has_unescaped_at = True
+
+            if not has_unescaped_at:
+                try:
+                    url = make_url(database_url)
+                    if not url.password and password:
+                        url = url.set(password=str(password))
+                    if not url.drivername.startswith("postgresql+"):
+                        url = url.set(drivername="postgresql+psycopg")
+                    values["database_url"] = url.render_as_string(hide_password=False)
+                    return values
+                except Exception:
+                    pass
+
+            try:
+                if "://" not in database_url:
+                    raise ValueError("URL sin esquema (://)")
+                
+                scheme, rest = database_url.split("://", 1)
+                path_idx = rest.find("/")
+                auth_part = rest[:path_idx] if path_idx != -1 else rest
+                path_part = rest[path_idx:] if path_idx != -1 else ""
+                
+                last_at = auth_part.rfind("@")
+                if last_at == -1:
+                    fixed_url = f"{scheme}://{rest}"
+                else:
+                    credentials = auth_part[:last_at]
+                    host_port = auth_part[last_at + 1:]
+                    
+                    if ":" in credentials:
+                        user, passwd = credentials.split(":", 1)
+                    else:
+                        user, passwd = credentials, ""
+                    
+                    user = unquote(user)
+                    passwd = unquote(passwd) if not password else password
+                    
+                    encoded_user = quote(user, safe="")
+                    encoded_password = quote(passwd, safe="")
+                    
+                    fixed_url = f"{scheme}://{encoded_user}:{encoded_password}@{host_port}{path_part}"
+                
+                url = make_url(fixed_url)
+                if not url.drivername.startswith("postgresql+"):
+                    url = url.set(drivername="postgresql+psycopg")
+                values["database_url"] = url.render_as_string(hide_password=False)
+                return values
+            except Exception as e:
+                raise ValueError(f"DATABASE_URL inválida: '{database_url}'. No se pudo analizar como URL de SQLAlchemy: {e}") from e
 
         if environment != "production":
             values["database_url"] = "sqlite:///./app.db"
             return values
 
-        username = values.get("postgres_user") or ""
-        password = values.get("postgres_password") or ""
-        database = values.get("postgres_db") or ""
-        host = values.get("postgres_host") or "postgres.railway.internal"
-        port = values.get("postgres_port") or 5432
-
-        if isinstance(password, SecretStr):
+        username = (
+            values.get("postgres_user")
+            or values.get("pguser")
+            or values.get("POSTGRES_USER")
+            or values.get("PGUSER")
+            or ""
+        )
+        database = (
+            values.get("postgres_db")
+            or values.get("pgdatabase")
+            or values.get("POSTGRES_DB")
+            or values.get("PGDATABASE")
+            or ""
+        )
+        host = (
+            values.get("postgres_host")
+            or values.get("pghost")
+            or values.get("POSTGRES_HOST")
+            or values.get("PGHOST")
+            or "postgres.railway.internal"
+        )
+        port_raw = (
+            values.get("postgres_port")
+            or values.get("pgport")
+            or values.get("POSTGRES_PORT")
+            or values.get("PGPORT")
+            or 5432
+        )
+        try:
+            port = int(port_raw)
+        except (TypeError, ValueError):
+            port = 5432
             password = password.get_secret_value()
 
         if not all(str(item).strip() for item in (username, password, database, host)):
@@ -108,6 +210,8 @@ class Settings(BaseSettings):
         if not isinstance(value, str):
             value = str(value)
         value = value.strip().strip("'\"")
+        if value.lower() in {"none", "null", "undefined", ""}:
+            return ""
         if value.startswith("postgres://"):
             return value.replace("postgres://", "postgresql+psycopg://", 1)
         if value.startswith("postgresql://"):

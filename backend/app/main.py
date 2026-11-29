@@ -18,9 +18,22 @@ app.add_middleware(
 )
 
 
+from fastapi import FastAPI, Depends, Response, status
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+from app.core.db import get_db
+
 @app.get("/health", tags=["Salud"])
-def health():
-    return {"status": "ok", "service": "gestion-ganadera-api"}
+def health(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+        return {"status": "ok", "service": "gestion-ganadera-api", "database": "connected"}
+    except Exception as error:
+        return Response(
+            content=f'{{"status":"error","service":"gestion-ganadera-api","database":"disconnected","detail":"{error}"}}',
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            media_type="application/json",
+        )
 
 
 for router in (

@@ -106,13 +106,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _isLoading = true);
 
     try {
+      final email = _emailController.text.trim().replaceAll(' ', '');
       final result = await widget.repository.register(
         nombre: _nombreController.text.trim(),
-        email: _emailController.text.trim(),
+        email: email,
         password: _passwordController.text,
         role: _selectedRole.apiValue,
         farmId: _selectedRole == RegisterUserType.admin ? null : _selectedFarmId,
       );
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('gavac_saved_email', email);
+      } catch (_) {}
       await AppSession.saveSession(result.accessToken);
       AppSession.role = result.role ?? _selectedRole.apiValue;
       AppSession.userName = _nombreController.text.trim();

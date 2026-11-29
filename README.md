@@ -15,16 +15,16 @@ backend/          API FastAPI
 mobile/           aplicación Flutter (web, Android, iOS y escritorio)
   lib/core/       cliente HTTP, rutas, sesión, tema y utilidades compartidas
   lib/features/   un módulo por opción del menú: auth, dashboard, animales, sanidad,
-                  reproduccion, produccion, insumos, reportes y administracion
-  test/           pruebas de widgets, con la misma estructura de lib/
-docs/             arquitectura, contrato del API, despliegue y decisiones del proyecto
-docker-compose.yml  entorno local con PostgreSQL y la API
-```
 
 El flujo de ramas y revisiones está en [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Requisitos
 
+                  reproduccion, produccion, insumos, reportes y administracion
+test/           pruebas de widgets, con la misma estructura de lib/
+docs/             arquitectura, contrato del API, despliegue y decisiones del proyecto
+docker-compose.yml  entorno local con PostgreSQL y la API
+```
 - Docker Compose.
 - Flutter 3.47 o posterior, con Dart 3.13 o posterior.
 - Python 3.12 para ejecutar las pruebas del backend fuera de Docker.
@@ -103,9 +103,24 @@ flutter pub get
 flutter analyze
 flutter test
 ```
-## Datos locales
+## Datos locales y demostración
 
-Docker Compose conserva la base en el volumen `postgres_api_data`. Evita `docker compose down -v` si necesitas conservar esos datos. Para revisar los registros de la API:
+Docker Compose conserva la base en el volumen `postgres_api_data`. Evita `docker compose down -v` si necesitas conservar esos datos.
+
+Para cargar un **entorno enriquecido de demostración completo** (con 3 fincas, 11 potreros, 23 animales de diversas razas, ordeño diario de leche, controles sanitarios, inseminaciones, ventas de ganado y alertas de inventario activo), ejecuta:
+
+```powershell
+Set-Location backend
+$env:DATABASE_URL="sqlite:///./app.db"; $env:ENVIRONMENT="development"; python seed_demo_data.py
+```
+
+Credenciales de prueba creadas por defecto (contraseña `Password123Secure!`):
+- **Administrador:** `admin@ganadera.com`
+- **Propietario:** `dueno@ganadera.com`
+- **Veterinaria:** `veterinario@ganadera.com`
+- **Mayordomo:** `mayordomo@ganadera.com`
+
+Para revisar los registros de la API:
 
 ```powershell
 docker compose logs -f api

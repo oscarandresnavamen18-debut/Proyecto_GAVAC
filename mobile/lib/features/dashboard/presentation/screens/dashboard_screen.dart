@@ -132,7 +132,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    AppSession.clear();
+    await AppSession.clear();
+    if (!mounted) return;
     Navigator.pushReplacementNamed(context, AppRoutes.login);
   }
 

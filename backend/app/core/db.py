@@ -3,10 +3,14 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 from app.core.config import settings
 
-DATABASE_URL = str(settings.database_url).strip()
+db_url = getattr(settings, "database_url", None)
+if not db_url or str(db_url).strip().lower() in {"none", "null", "undefined", ""}:
+    raise RuntimeError(
+        "DATABASE_URL no está configurada o es inválida. "
+        "Asegúrate de definir la variable de entorno DATABASE_URL o el archivo .env."
+    )
 
-if not DATABASE_URL:
-    raise RuntimeError("DATABASE_URL no está configurada.")
+DATABASE_URL = str(db_url).strip()
 
 if DATABASE_URL.startswith("sqlite"):
     engine = create_engine(
@@ -17,8 +21,10 @@ else:
     engine = create_engine(
         DATABASE_URL,
         pool_pre_ping=True,
-        pool_size=10,
-        max_overflow=20,
+        pool_recycle=300,
+        pool_timeout=10,
+        pool_size=5,
+        max_overflow=10,
     )
 
 SessionLocal = sessionmaker(

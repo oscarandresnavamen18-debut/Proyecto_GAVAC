@@ -47,3 +47,9 @@ Thumbs.db
 node_modules/
 .vercel
 .env*
+
+# Railway local config
+.railway/
+
+.pytest-temp/
+.pytest_cache/
