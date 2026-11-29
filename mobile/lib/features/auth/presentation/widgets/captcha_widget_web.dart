@@ -1,9 +1,9 @@
-// ignore_for_file: avoid_web_libraries_in_flutter, deprecated_member_use
+﻿// ignore_for_file: avoid_web_libraries_in_flutter, deprecated_member_use
 
 import 'dart:convert';
 import 'dart:html' as html;
 import 'dart:js_interop';
-import 'dart:js_util' as js_util;
+import 'dart:js_interop_unsafe';
 import 'dart:ui_web' as ui_web;
 
 import 'package:material_ui/material_ui.dart';
@@ -107,9 +107,10 @@ class _CaptchaViewState extends State<_CaptchaView> {
 
   Map<String, dynamic>? _readDetail(html.Event event) {
     try {
-      final dynamic raw = js_util.hasProperty(event, 'detail')
-          ? js_util.getProperty(event, 'detail')
-          : null;
+      final jsEvent = event as JSObject;
+      if (!jsEvent.hasProperty('detail'.toJS).toDart) return null;
+      final rawAny = jsEvent.getProperty('detail'.toJS);
+      final dynamic raw = rawAny?.dartify();
       if (raw == null) return null;
       if (raw is String) {
         final decoded = jsonDecode(raw);
@@ -117,10 +118,6 @@ class _CaptchaViewState extends State<_CaptchaView> {
       }
       if (raw is Map) {
         return raw.cast<String, dynamic>();
-      }
-      final dartObj = js_util.dartify(raw);
-      if (dartObj is Map) {
-        return dartObj.cast<String, dynamic>();
       }
       return null;
     } catch (_) {
