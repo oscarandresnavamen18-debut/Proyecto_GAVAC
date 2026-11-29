@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     smtp_username: str = ""
     smtp_password: SecretStr = SecretStr("")
     smtp_from_email: str = ""
+    resend_api_key: SecretStr = SecretStr("")
+    resend_from_email: str = "GAVAC <onboarding@resend.dev>"
 
     model_config = SettingsConfigDict(
         env_file=(".env", "../.env"),
@@ -284,6 +286,14 @@ class Settings(BaseSettings):
             for hostname in self.recaptcha_allowed_hostnames.split(",")
             if hostname.strip()
         }
+
+    @property
+    def resend_is_configured(self) -> bool:
+        return bool(self.resend_api_key.get_secret_value().strip())
+
+    @property
+    def mail_is_configured(self) -> bool:
+        return self.resend_is_configured or self.smtp_is_configured
 
     @property
     def smtp_is_configured(self) -> bool:

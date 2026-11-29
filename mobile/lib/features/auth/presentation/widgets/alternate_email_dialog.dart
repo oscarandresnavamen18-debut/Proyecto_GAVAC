@@ -82,7 +82,11 @@ class _AlternateEmailDialogState extends State<_AlternateEmailDialog> {
       }
     } on ApiException catch (error) {
       _showMessage(
-        error.statusCode == 0 ? 'No se pudo conectar con el servicio.' : 'No se pudo verificar el correo. Revisa los datos e inténtalo de nuevo.',
+        error.statusCode == 0
+            ? 'No se pudo conectar con el servicio.'
+            : (error.message.isNotEmpty
+                  ? error.message
+                  : 'No se pudo verificar el correo. Revisa los datos e inténtalo de nuevo.'),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
