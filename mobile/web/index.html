@@ -51,25 +51,32 @@
       function render(viewId) {
         const element = findRecaptchaElement(viewId);
         const options = pending.get(viewId);
-        if (!element || !options || !window.grecaptcha || !window.grecaptcha.render) return;
-        if (element.dataset.gavacRendered === "true" && widgets.has(viewId)) return;
+        if (!element || !options || !window.grecaptcha || !window.grecaptcha.render) return false;
+        if (element.dataset.gavacRendered === "true" && widgets.has(viewId)) return true;
 
-        element.innerHTML = "";
-        const widgetId = window.grecaptcha.render(element, {
-          sitekey: options.siteKey,
-          callback: function (token) {
-            publish("gavacRecaptchaToken", { viewId: viewId, token: token });
-          },
-          "expired-callback": function () {
-            publish("gavacRecaptchaExpired", { viewId: viewId });
-          },
-          "error-callback": function () {
-            publish("gavacRecaptchaError", { viewId: viewId });
-          }
-        });
+        try {
+          element.innerHTML = "";
+          const widgetId = window.grecaptcha.render(element, {
+            sitekey: options.siteKey,
+            callback: function (token) {
+              publish("gavacRecaptchaToken", { viewId: viewId, token: token });
+            },
+            "expired-callback": function () {
+              publish("gavacRecaptchaExpired", { viewId: viewId });
+            },
+            "error-callback": function () {
+              publish("gavacRecaptchaError", { viewId: viewId });
+            }
+          });
 
-        element.dataset.gavacRendered = "true";
-        widgets.set(viewId, widgetId);
+          element.dataset.gavacRendered = "true";
+          widgets.set(viewId, widgetId);
+          return true;
+        } catch (err) {
+          console.warn("reCAPTCHA render warning:", err);
+          publish("gavacRecaptchaError", { viewId: viewId, error: String(err) });
+          return false;
+        }
       }
 
       window.gavacRecaptchaApiReady = function () {
@@ -80,11 +87,9 @@
         pending.set(viewId, { siteKey: siteKey });
         let attempts = 0;
         function tryRender() {
-          const el = findRecaptchaElement(viewId);
-          if (el && window.grecaptcha && window.grecaptcha.render) {
-            render(viewId);
-          } else if (attempts++ < 80) {
-            setTimeout(tryRender, 100);
+          const rendered = render(viewId);
+          if (!rendered && attempts++ < 120) {
+            setTimeout(tryRender, 150);
           }
         }
         tryRender();
@@ -93,7 +98,11 @@
       window.gavacResetRecaptcha = function (viewId) {
         const widgetId = widgets.get(viewId);
         if (window.grecaptcha && widgetId !== undefined) {
-          window.grecaptcha.reset(widgetId);
+          try {
+            window.grecaptcha.reset(widgetId);
+          } catch (err) {
+            console.warn("reCAPTCHA reset warning:", err);
+          }
         }
       };
     })();

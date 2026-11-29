@@ -1,5 +1,6 @@
 ﻿// ignore_for_file: avoid_web_libraries_in_flutter, deprecated_member_use
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:html' as html;
 import 'dart:js_interop';
@@ -10,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 const _siteKey = String.fromEnvironment(
   'RECAPTCHA_SITE_KEY',
-  defaultValue: '6LcpyiAuAAAAAGvYdozgsn1XqtQNAOceqFVWQbh7',
+  defaultValue:  "6LezsjguAAAAAMW3e4i_tRi3ILECSCX_3GFSDR-n",
 );
 const _viewType = 'gavac-recaptcha-v2';
 
@@ -55,6 +56,8 @@ class _CaptchaViewState extends State<_CaptchaView> {
   late final html.EventListener _expiredListener;
   late final html.EventListener _errorListener;
 
+  Timer? _retryTimer;
+  int _retryAttempts = 0;
   bool _disposed = false;
 
   @override
@@ -68,7 +71,10 @@ class _CaptchaViewState extends State<_CaptchaView> {
       ..id = 'gavac-recaptcha-$_id'
       ..style.width = '304px'
       ..style.height = '78px'
-      ..style.display = 'block';
+      ..style.minWidth = '304px'
+      ..style.minHeight = '78px'
+      ..style.display = 'block'
+      ..style.visibility = 'visible';
 
     ui_web.platformViewRegistry.registerViewFactory(
       _type,
@@ -125,7 +131,8 @@ class _CaptchaViewState extends State<_CaptchaView> {
     }
   }
 
-  void _render(int _) {
+  void _triggerRender() {
+    if (_disposed) return;
     try {
       _renderRecaptcha(_id, _siteKey);
     } catch (error) {
@@ -133,7 +140,27 @@ class _CaptchaViewState extends State<_CaptchaView> {
     }
   }
 
+  void _render(int _) {
+    _triggerRender();
+    _retryTimer?.cancel();
+    _retryAttempts = 0;
+    _retryTimer = Timer.periodic(const Duration(milliseconds: 400), (timer) {
+      if (_disposed || _retryAttempts >= 25) {
+        timer.cancel();
+        return;
+      }
+      _retryAttempts++;
+      final hasIframe = _element.querySelector('iframe') != null;
+      if (hasIframe) {
+        timer.cancel();
+        return;
+      }
+      _triggerRender();
+    });
+  }
+
   void reset() {
+    if (_disposed) return;
     try {
       _resetRecaptcha(_id);
     } catch (error) {
@@ -145,6 +172,7 @@ class _CaptchaViewState extends State<_CaptchaView> {
   @override
   void dispose() {
     _disposed = true;
+    _retryTimer?.cancel();
     html.window.removeEventListener('gavacRecaptchaToken', _tokenListener);
     html.window.removeEventListener('gavacRecaptchaExpired', _expiredListener);
     html.window.removeEventListener('gavacRecaptchaError', _errorListener);
