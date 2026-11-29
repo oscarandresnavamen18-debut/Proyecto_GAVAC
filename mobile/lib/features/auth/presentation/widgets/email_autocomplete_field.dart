@@ -1,5 +1,5 @@
 ﻿import 'package:material_ui/material_ui.dart';
-
+import 'package:gestion_ganadera/core/theme/gavac_colors.dart';
 class EmailAutocompleteField extends StatefulWidget {
   const EmailAutocompleteField({
     super.key,
@@ -66,10 +66,13 @@ class _EmailAutocompleteFieldState extends State<EmailAutocompleteField> {
   }
 
   Widget _buildAutocomplete(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final resolvedTextColor =
         widget.textColor ??
-        Theme.of(context).textTheme.bodyMedium?.color ??
-        const Color(0xFF0F172A);
+        (isDark
+            ? const Color(0xFFF1F5F9)
+            : (Theme.of(context).textTheme.bodyMedium?.color ??
+                  const Color(0xFF0F172A)));
 
     return Autocomplete<String>(
       optionsBuilder: (TextEditingValue value) {
@@ -100,6 +103,7 @@ class _EmailAutocompleteFieldState extends State<EmailAutocompleteField> {
             controller: fieldController,
             focusNode: focusNode,
             keyboardType: TextInputType.emailAddress,
+            cursorColor: GavacColors.primary,
             autofillHints: const [AutofillHints.email],
             style: TextStyle(color: resolvedTextColor),
             onChanged: (_) {
@@ -199,4 +203,7 @@ class _EmailAutocompleteFieldState extends State<EmailAutocompleteField> {
     );
   }
 }
+
+
+
 
