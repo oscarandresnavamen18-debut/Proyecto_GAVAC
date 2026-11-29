@@ -128,3 +128,12 @@ solucinar la problematica para continuar haciendo pruebas.
 - **Comportamiento esperado:** El Módulo de Producción debe cargar y reflejar los mismos animales y métricas consolidadas que se muestran en la pantalla de Inicio para la finca activa.
 - **Comportamiento actual:** Existe desincronización de estado o consulta entre vistas: Inicio reconoce los animales y métricas de la finca, mientras que Producción, Sanidad y Reproducción no los detectan.
 - **Severidad:** Alta (impide consultar métricas reales y operar con los animales existentes en los módulos secundarios).
+
+
+### 16. Inconsistencia en contador de Gestantes y fecha esperada vacía en Inseminación
+- **Módulo:** Reproducción / Control Reproducción
+- **Responsable:** Encargado de Reproducción / Frontend - Backend
+- **Descripción:** Al registrar eventos reproductivos para la hembra con chapeta `8856` (`Preñez` del `08/07/2026`, `Celo` del `29/11/2026`, `Inseminación` del `29/11/2026` y `Parto` del `29/11/2026`), los contadores de Celos, Inseminaciones y Partos se actualizan a `1`, pero el contador de `Gestantes` se muestra en `0` y la columna `FECHA ESPERADA` del evento `Inseminación` aparece en `-` a pesar de haberse proyectado fecha de parto en el formulario.
+- **Comportamiento esperado:** Reflejar de forma coherente el estado reproductivo de la hembra en el indicador de `Gestantes` y mostrar la fecha esperada calculada cuando corresponda en el historial reproductivo.
+- **Comportamiento actual:** El contador de `Gestantes` queda en `0` tras registrar los eventos y el campo `FECHA ESPERADA` muestra `-` en el registro de `Inseminación`.
+- **Severidad:** Media (afecta la precisión de las métricas del tablero reproductivo y la trazabilidad de fechas proyectadas).
