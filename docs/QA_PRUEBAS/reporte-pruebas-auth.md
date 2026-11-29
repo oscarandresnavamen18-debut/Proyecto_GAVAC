@@ -101,3 +101,12 @@ solucinar la problematica para continuar haciendo pruebas.
 - **Comportamiento esperado:** Validar las credenciales correctamente, mantener la sesión iniciada y redirigir al usuario al Panel Principal según su rol.
 - **Comportamiento actual:** El inicio de sesión falla de forma persistente, impidiendo el ingreso a la plataforma y bloqueando la ejecución de pruebas funcionales.
 - **Severidad:** Crítica (bloquea completamente el acceso al sistema).
+
+
+### 13. Falso bloqueo al registrar vacunas con animales ya existentes
+- **Módulo:** Sanidad / Registro de Vacunas
+- **Responsable:** Encargado de Sanidad / Backend
+- **Descripción:** Al intentar registrar una nueva vacuna en el módulo de Sanidad, el sistema muestra una validación indicando que no existen animales registrados, a pesar de que ya hay animales activos registrados en la finca.
+- **Comportamiento esperado:** Consultar y listar correctamente los animales registrados en la base de datos para permitir asociar la vacuna correspondiente.
+- **Comportamiento actual:** El módulo bloquea el formulario indicando ausencia de animales registrados, impidiendo completar el registro de vacunación.
+- **Severidad:** Alta (bloquea el flujo funcional de registro en el módulo de Sanidad).
