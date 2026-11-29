@@ -119,3 +119,12 @@ solucinar la problematica para continuar haciendo pruebas.
 - **Comportamiento esperado:** Filtrar y mostrar las hembras registradas disponibles para permitir asociarlas al evento reproductivo.
 - **Comportamiento actual:** El sistema bloquea la operación indicando que no hay hembras registradas, impidiendo registrar el evento de reproducción.
 - **Severidad:** Alta (bloquea el flujo funcional de registro en el módulo de Reproducción).
+
+
+### 15. Desincronización de datos entre Inicio y el Módulo de Producción
+- **Módulo:** Producción / Panel Principal (Inicio)
+- **Responsable:** Encargado de Producción / Frontend - Backend
+- **Descripción:** El panel de **Inicio** muestra correctamente los animales registrados en la finca (`Total Animales: 4` — `1 hembra · 3 machos`) junto con sus promedios históricos (`Peso promedio: 25 kg`, `Leche producida: 15,8 L`), pero al ingresar al **Módulo de Producción** todos los indicadores aparecen en `0 L` / `0 kg` y sin historial sincronizado.
+- **Comportamiento esperado:** El Módulo de Producción debe cargar y reflejar los mismos animales y métricas consolidadas que se muestran en la pantalla de Inicio para la finca activa.
+- **Comportamiento actual:** Existe desincronización de estado o consulta entre vistas: Inicio reconoce los animales y métricas de la finca, mientras que Producción, Sanidad y Reproducción no los detectan.
+- **Severidad:** Alta (impide consultar métricas reales y operar con los animales existentes en los módulos secundarios).
