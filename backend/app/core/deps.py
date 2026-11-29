@@ -1,13 +1,13 @@
-
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.permissions import MODULES, has_module
-from app.models import User, UserRole
+from app.models import Farm, User, UserRole
 
 bearer = HTTPBearer(auto_error=False)
 
@@ -58,6 +58,24 @@ def current_user(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Tu cuenta está desactivada. Contacta al administrador.",
         )
+
+    if user.role in (UserRole.DUENO, UserRole.ADMIN) and user.farm_id is None:
+        farm = db.scalar(
+            select(Farm).where(Farm.owner_id == user.id).order_by(Farm.id.asc()).limit(1)
+        )
+        if farm is None:
+            farm = db.scalar(select(Farm).order_by(Farm.id.asc()).limit(1))
+        if farm is None:
+            farm = Farm(
+                name="Hacienda El Paraíso",
+                location="Colombia",
+                owner_id=user.id,
+            )
+            db.add(farm)
+            db.flush()
+        user.farm_id = farm.id
+        db.commit()
+        db.refresh(user)
 
     return user
 
