@@ -1,49 +1,16 @@
-from contextlib import asynccontextmanager
-import os
 from fastapi import FastAPI, Depends, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.db import get_db, SessionLocal
-from app.core.security import hash_password
-from app.models import User, UserRole
+from app.core.db import get_db
 from app.routers import (
     alerts, animals, auth, breeding, dashboard, events, exits, farms, health_records, inventory, lots,
     production, reports, social_auth, users,
 )
 
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Asegurar que exista al menos un usuario administrador al arrancar (solo en producción)
-    env_name = os.getenv("ENVIRONMENT", settings.environment).strip().lower()
-    if env_name == "production":
-        try:
-            db = SessionLocal()
-            admin_email = os.getenv("SEED_ADMIN_EMAIL", "admin@ganadera.com")
-            admin_password = os.getenv("SEED_ADMIN_PASSWORD", "Password123Secure!")
-            existing_admin = db.query(User).filter(User.email == admin_email).first()
-            if not existing_admin:
-                admin_user = User(
-                    email=admin_email,
-                    full_name="Administrador GAVAC",
-                    hashed_password=hash_password(admin_password),
-                    role=UserRole.ADMIN,
-                    is_active=True,
-                )
-                db.add(admin_user)
-                db.commit()
-                print(f"🚀 Admin user created automatically on startup (production): {admin_email}")
-            db.close()
-        except Exception as e:
-            print(f"⚠️ Could not verify/create initial admin user on startup: {e}")
-
-    yield
-
-
-app = FastAPI(title="Gestión Ganadera API", lifespan=lifespan)
+app = FastAPI(title="Gestión Ganadera API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_cors_origins,
