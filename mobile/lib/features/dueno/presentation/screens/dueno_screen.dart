@@ -39,8 +39,8 @@ class _DuenoScreenState extends State<DuenoScreen> {
   static const Color primaryColor = Color(0xFF1A3A32);
   static const Color backgroundColor = Color(0xFFF8FAFC);
   static const Color cardColor = Colors.white;
-  static const Color borderColor = Color(0xFFF1F5F9);
-  static const Color textMuted = Color(0xFF64748B);
+  static const Color borderColor = Color(0xFFE2E8F0);
+  static const Color textMuted = Color(0xFF475569);
 
   int _selectedTabIndex = 0;
   Widget? _activeModal;
@@ -132,7 +132,10 @@ class _DuenoScreenState extends State<DuenoScreen> {
               backgroundColor: backgroundColor,
               body: SafeArea(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(32.0),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24.0,
+                    vertical: 28.0,
+                  ),
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1400),
@@ -140,11 +143,11 @@ class _DuenoScreenState extends State<DuenoScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _buildHeader(),
-                          const SizedBox(height: 28),
-                          _buildKpiMetricsRow(),
-                          const SizedBox(height: 28),
-                          _buildCustomTabSelector(),
                           const SizedBox(height: 24),
+                          _buildKpiMetricsRow(),
+                          const SizedBox(height: 24),
+                          _buildCustomTabSelector(),
+                          const SizedBox(height: 20),
                           _buildActiveTabContent(),
                         ],
                       ),
@@ -191,17 +194,17 @@ class _DuenoScreenState extends State<DuenoScreen> {
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
             colors: [
-              primaryColor.withValues(alpha: 0.95),
-              primaryColor.withValues(alpha: 0.65),
-              Colors.transparent,
+              primaryColor.withValues(alpha: 0.96),
+              primaryColor.withValues(alpha: 0.78),
+              primaryColor.withValues(alpha: 0.35),
             ],
           ),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 22),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(16),
@@ -209,10 +212,10 @@ class _DuenoScreenState extends State<DuenoScreen> {
               child: const Icon(
                 Icons.workspace_premium_outlined,
                 color: Colors.white,
-                size: 36,
+                size: 34,
               ),
             ),
-            const SizedBox(width: 20),
+            const SizedBox(width: 18),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,7 +225,7 @@ class _DuenoScreenState extends State<DuenoScreen> {
                   Text(
                     'Módulo Dueño / Ganadero',
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 26,
+                      fontSize: 25,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
                     ),
@@ -233,7 +236,7 @@ class _DuenoScreenState extends State<DuenoScreen> {
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: Colors.white70,
+                      color: Colors.white.withValues(alpha: 0.92),
                     ),
                   ),
                 ],
@@ -396,16 +399,17 @@ class _DuenoScreenState extends State<DuenoScreen> {
         children: List.generate(tabs.length, (index) {
           final isSelected = _selectedTabIndex == index;
           final tab = tabs[index];
+          final isLast = index == tabs.length - 1;
           return Padding(
-            padding: const EdgeInsets.only(right: 12.0),
+            padding: EdgeInsets.only(right: isLast ? 0 : 8.0),
             child: InkWell(
               onTap: () => setState(() => _selectedTabIndex = index),
               borderRadius: BorderRadius.circular(14),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 14,
+                  horizontal: 15,
+                  vertical: 12,
                 ),
                 decoration: BoxDecoration(
                   color: isSelected ? primaryColor : cardColor,
@@ -429,11 +433,11 @@ class _DuenoScreenState extends State<DuenoScreen> {
                       size: 18,
                       color: isSelected ? Colors.white : primaryColor,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 7),
                     Text(
                       tab['label'] as String,
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
+                        fontSize: 13.5,
                         fontWeight: isSelected
                             ? FontWeight.w800
                             : FontWeight.w600,
@@ -501,4 +505,3 @@ class _DuenoScreenState extends State<DuenoScreen> {
     }
   }
 }
-
