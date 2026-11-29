@@ -110,3 +110,12 @@ solucinar la problematica para continuar haciendo pruebas.
 - **Comportamiento esperado:** Consultar y listar correctamente los animales registrados en la base de datos para permitir asociar la vacuna correspondiente.
 - **Comportamiento actual:** El módulo bloquea el formulario indicando ausencia de animales registrados, impidiendo completar el registro de vacunación.
 - **Severidad:** Alta (bloquea el flujo funcional de registro en el módulo de Sanidad).
+
+
+### 14. Falso bloqueo al registrar reproducción sin detección de hembras existentes
+- **Módulo:** Reproducción / Registro Reproductivo
+- **Responsable:** Encargado de Reproducción / Backend
+- **Descripción:** Al intentar crear un registro en el módulo de Reproducción, el sistema impide continuar alegando que no existen hembras registradas, aunque sí hay animales de sexo hembra registrados previamente en el sistema.
+- **Comportamiento esperado:** Filtrar y mostrar las hembras registradas disponibles para permitir asociarlas al evento reproductivo.
+- **Comportamiento actual:** El sistema bloquea la operación indicando que no hay hembras registradas, impidiendo registrar el evento de reproducción.
+- **Severidad:** Alta (bloquea el flujo funcional de registro en el módulo de Reproducción).
