@@ -3,13 +3,14 @@
 import 'dart:convert';
 import 'dart:html' as html;
 import 'dart:js_interop';
+import 'dart:js_util' as js_util;
 import 'dart:ui_web' as ui_web;
 
 import 'package:material_ui/material_ui.dart';
 
 const _siteKey = String.fromEnvironment(
   'RECAPTCHA_SITE_KEY',
-  defaultValue: '6LecqfYtAAAAAKLiGYaf-rWvhp_dKwCDgOMWBkGB',
+  defaultValue: '6LcpyiAuAAAAAGvYdozgsn1XqtQNAOceqFVWQbh7',
 );
 const _viewType = 'gavac-recaptcha-v2';
 
@@ -106,9 +107,9 @@ class _CaptchaViewState extends State<_CaptchaView> {
 
   Map<String, dynamic>? _readDetail(html.Event event) {
     try {
-      if (event is! html.CustomEvent) return null;
-      final dynamic raw = event.detail;
-
+      final dynamic raw = js_util.hasProperty(event, 'detail')
+          ? js_util.getProperty(event, 'detail')
+          : null;
       if (raw == null) return null;
       if (raw is String) {
         final decoded = jsonDecode(raw);
@@ -117,9 +118,11 @@ class _CaptchaViewState extends State<_CaptchaView> {
       if (raw is Map) {
         return raw.cast<String, dynamic>();
       }
-      final jsonStr = jsonEncode(raw);
-      final decoded = jsonDecode(jsonStr);
-      return decoded is Map<String, dynamic> ? decoded : null;
+      final dartObj = js_util.dartify(raw);
+      if (dartObj is Map) {
+        return dartObj.cast<String, dynamic>();
+      }
+      return null;
     } catch (_) {
       return null;
     }

@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/network/api_client.dart';
@@ -8,6 +8,7 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/session/app_session.dart';
 import '../../data/services/auth_api_service.dart';
 import '../widgets/captcha_widget.dart';
+import '../widgets/email_autocomplete_field.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.repository = const AuthApiService()});
@@ -108,9 +109,10 @@ class _LoginScreenState extends State<LoginScreen> {
         0 => 'No se pudo conectar con el servicio. Inténtalo de nuevo.',
         401 => 'Correo o contraseña incorrectos.',
         403 => 'Tu cuenta no está activa o no tiene acceso.',
-        _ => error.message.isNotEmpty
-            ? error.message
-            : 'No se pudo iniciar sesión. Inténtalo de nuevo.',
+        _ =>
+          error.message.isNotEmpty
+              ? error.message
+              : 'No se pudo iniciar sesión. Inténtalo de nuevo.',
       });
     } on FormatException {
       await AppSession.clear();
@@ -321,8 +323,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 24),
                         const Text(
-                          'Tecnología inteligente
-para la gestión del campo.',
+                          'Tecnología inteligente\npara la gestión del campo.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 22,
@@ -603,43 +604,12 @@ para la gestión del campo.',
           ),
         ),
         const SizedBox(height: 8),
-        TextFormField(
+        EmailAutocompleteField(
           controller: controller,
-          keyboardType: keyboardType,
-          style: TextStyle(color: _formText),
-          cursorColor: GavacColors.primary,
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: TextStyle(color: _mutedText),
-            prefixIcon: Icon(prefixIcon, color: _mutedText),
-            filled: true,
-            fillColor: _fieldBackground,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: _fieldBorder),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: _fieldBorder),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: GavacColors.primary,
-                width: 2,
-              ),
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
-          ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Este campo es obligatorio';
-            }
-            return null;
-          },
+          hintText: hint,
+          fillColor: _fieldBackground,
+          borderColor: _fieldBorder,
+          focusedBorderColor: GavacColors.primary,
         ),
       ],
     );
