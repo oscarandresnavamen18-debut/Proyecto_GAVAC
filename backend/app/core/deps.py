@@ -60,22 +60,16 @@ def current_user(
         )
 
     if user.role in (UserRole.DUENO, UserRole.ADMIN) and user.farm_id is None:
-        farm = db.scalar(
-            select(Farm).where(Farm.owner_id == user.id).order_by(Farm.id.asc()).limit(1)
+        owned_farm = db.scalar(
+            select(Farm)
+            .where(Farm.owner_id == user.id)
+            .order_by(Farm.id.asc())
+            .limit(1)
         )
-        if farm is None:
-            farm = db.scalar(select(Farm).order_by(Farm.id.asc()).limit(1))
-        if farm is None:
-            farm = Farm(
-                name="Hacienda El Paraíso",
-                location="Colombia",
-                owner_id=user.id,
-            )
-            db.add(farm)
-            db.flush()
-        user.farm_id = farm.id
-        db.commit()
-        db.refresh(user)
+        if owned_farm is not None:
+            user.farm_id = owned_farm.id
+            db.commit()
+            db.refresh(user)
 
     return user
 

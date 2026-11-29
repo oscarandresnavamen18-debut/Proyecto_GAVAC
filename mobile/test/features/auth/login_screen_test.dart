@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gestion_ganadera/core/network/api_client.dart';
@@ -56,8 +56,14 @@ class _FakeAuthRepository implements AuthRepository {
 }
 
 Future<void> _fillAndSubmit(WidgetTester tester) async {
-  await tester.enterText(find.byType(TextFormField).at(0), 'admin@finca.com');
-  await tester.enterText(find.byType(TextFormField).at(1), 'Clave12345');
+  await tester.enterText(
+    find.widgetWithText(TextFormField, 'correo@ejemplo.com'),
+    'admin@finca.com',
+  );
+  await tester.enterText(
+    find.widgetWithText(TextFormField, '••••••••'),
+    'Clave12345',
+  );
   await tester.tap(find.text('Entrar al Sistema'));
   await tester.pumpAndSettle();
 }
@@ -76,6 +82,10 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: const [
+          DefaultMaterialLocalizations.delegate,
+          DefaultWidgetsLocalizations.delegate,
+        ],
         home: LoginScreen(repository: repository),
         routes: {'/dashboard': (_) => const Text('Dashboard de prueba')},
       ),
@@ -93,7 +103,9 @@ void main() {
     expect(find.text('Dashboard de prueba'), findsOneWidget);
   });
 
-  testWidgets('shows error message when credentials are invalid', (tester) async {
+  testWidgets('shows error message when credentials are invalid', (
+    tester,
+  ) async {
     final repository = _FakeAuthRepository()
       ..loginError = const ApiException(401, 'Credenciales inválidas');
     await pumpLogin(tester, repository);
@@ -103,3 +115,5 @@ void main() {
     expect(find.text('Correo o contraseña incorrectos.'), findsOneWidget);
   });
 }
+
+

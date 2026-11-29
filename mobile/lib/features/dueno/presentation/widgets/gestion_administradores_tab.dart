@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../data/models/dueno_models.dart';
 import '../../data/services/dueno_api_service.dart';
@@ -27,6 +27,8 @@ class GestionAdministradoresTab extends StatefulWidget {
 class _GestionAdministradoresTabState
     extends State<GestionAdministradoresTab> {
   static const Color primaryColor = Color(0xFF1A3A32);
+  static const Color textPrimary = Color(0xFF0F172A);
+  static const Color textSecondary = Color(0xFF334155);
   static const Color textMuted = Color(0xFF64748B);
 
   List<AdministradorModel> _admins = [];
@@ -38,14 +40,27 @@ class _GestionAdministradoresTabState
     _loadAdmins();
   }
 
+  void _showSnackBar(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
   Future<void> _loadAdmins() async {
     setState(() => _isLoading = true);
-    final list = await widget.repository.listAdministradores();
-    if (!mounted) return;
-    setState(() {
-      _admins = list;
-      _isLoading = false;
-    });
+    try {
+      final list = await widget.repository.listAdministradores();
+      if (!mounted) return;
+      setState(() {
+        _admins = list;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      _showSnackBar('No se pudieron cargar los administradores: $e');
+    }
   }
 
   void _showCreateAdminModal() {
@@ -54,7 +69,11 @@ class _GestionAdministradoresTabState
     final emailCtrl = TextEditingController();
     final passCtrl = TextEditingController();
     final List<int> selectedFarmIds = [];
-    final List<String> selectedPermissions = ['registro', 'sanidad', 'produccion'];
+    final List<String> selectedPermissions = [
+      'registro',
+      'sanidad',
+      'produccion',
+    ];
 
     final modalWidget = StatefulBuilder(
       builder: (context, setModalState) => Container(
@@ -84,8 +103,11 @@ class _GestionAdministradoresTabState
                     color: const Color(0xFFECFDF5),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.person_add_alt_1,
-                      color: primaryColor, size: 22),
+                  child: const Icon(
+                    Icons.person_add_alt_1,
+                    color: primaryColor,
+                    size: 22,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Text(
@@ -117,8 +139,9 @@ class _GestionAdministradoresTabState
                       prefixIcon: Icon(Icons.person_outline),
                       border: OutlineInputBorder(),
                     ),
-                    validator: (v) =>
-                        v == null || v.trim().isEmpty ? 'Campo obligatorio' : null,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Campo obligatorio'
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -129,8 +152,9 @@ class _GestionAdministradoresTabState
                       prefixIcon: Icon(Icons.email_outlined),
                       border: OutlineInputBorder(),
                     ),
-                    validator: (v) =>
-                        v == null || v.trim().isEmpty ? 'Campo obligatorio' : null,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Campo obligatorio'
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -141,8 +165,9 @@ class _GestionAdministradoresTabState
                       prefixIcon: Icon(Icons.lock_outline),
                       border: OutlineInputBorder(),
                     ),
-                    validator: (v) =>
-                        v == null || v.length < 6 ? 'Mínimo 6 caracteres' : null,
+                    validator: (v) => v == null || v.length < 6
+                        ? 'Mínimo 6 caracteres'
+                        : null,
                   ),
                   const SizedBox(height: 16),
                   Text(
@@ -162,6 +187,7 @@ class _GestionAdministradoresTabState
                   else
                     Wrap(
                       spacing: 8,
+                      runSpacing: 8,
                       children: widget.fincas.map((finca) {
                         final selected = selectedFarmIds.contains(finca.id);
                         return FilterChip(
@@ -202,33 +228,35 @@ class _GestionAdministradoresTabState
                         onPressed: () async {
                           if (!formKey.currentState!.validate()) return;
                           widget.onCloseModal?.call();
-                          final farmNames = widget.fincas
-                              .where((f) => selectedFarmIds.contains(f.id))
-                              .map((f) => f.name)
-                              .toList();
-                          final newAdmin =
-                              await widget.repository.createAdministrador(
-                            fullName: nameCtrl.text.trim(),
-                            email: emailCtrl.text.trim(),
-                            password: passCtrl.text,
-                            farmIds: selectedFarmIds,
-                            permissions: selectedPermissions,
-                          );
-                          final adminWithNames = newAdmin.copyWith(
-                            fullName: nameCtrl.text.trim(),
-                            email: emailCtrl.text.trim(),
-                            farmIds: selectedFarmIds,
-                            farmNames: farmNames,
-                          );
-                          if (!mounted) return;
-                          setState(() => _admins.insert(0, adminWithNames));
-                          widget.onRefresh();
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Administrador registrado exitosamente.'),
-                            ),
-                          );
+                          try {
+                            final farmNames = widget.fincas
+                                .where((f) => selectedFarmIds.contains(f.id))
+                                .map((f) => f.name)
+                                .toList();
+                            final newAdmin =
+                                await widget.repository.createAdministrador(
+                              fullName: nameCtrl.text.trim(),
+                              email: emailCtrl.text.trim(),
+                              password: passCtrl.text,
+                              farmIds: selectedFarmIds,
+                              permissions: selectedPermissions,
+                            );
+                            final adminWithNames = newAdmin.copyWith(
+                              fullName: nameCtrl.text.trim(),
+                              email: emailCtrl.text.trim(),
+                              farmIds: selectedFarmIds,
+                              farmNames: farmNames,
+                            );
+                            if (!mounted) return;
+                            setState(() => _admins.insert(0, adminWithNames));
+                            widget.onRefresh();
+                            _showSnackBar('Administrador registrado exitosamente.',
+                            );
+                          } catch (e) {
+                            if (!mounted) return;
+                            _showSnackBar('No se pudo crear el administrador: $e',
+                            );
+                          }
                         },
                         icon: const Icon(Icons.save_outlined, size: 16),
                         label: const Text('Guardar Administrador'),
@@ -280,8 +308,11 @@ class _GestionAdministradoresTabState
                     color: const Color(0xFFEFF6FF),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.edit_outlined,
-                      color: primaryColor, size: 22),
+                  child: const Icon(
+                    Icons.edit_outlined,
+                    color: primaryColor,
+                    size: 22,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Text(
@@ -313,8 +344,9 @@ class _GestionAdministradoresTabState
                       prefixIcon: Icon(Icons.person_outline),
                       border: OutlineInputBorder(),
                     ),
-                    validator: (v) =>
-                        v == null || v.trim().isEmpty ? 'Campo obligatorio' : null,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Campo obligatorio'
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -325,8 +357,9 @@ class _GestionAdministradoresTabState
                       prefixIcon: Icon(Icons.email_outlined),
                       border: OutlineInputBorder(),
                     ),
-                    validator: (v) =>
-                        v == null || v.trim().isEmpty ? 'Campo obligatorio' : null,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Campo obligatorio'
+                        : null,
                   ),
                   const SizedBox(height: 16),
                   Text(
@@ -343,6 +376,7 @@ class _GestionAdministradoresTabState
                   else
                     Wrap(
                       spacing: 8,
+                      runSpacing: 8,
                       children: widget.fincas.map((finca) {
                         final selected = selectedFarmIds.contains(finca.id);
                         return FilterChip(
@@ -378,31 +412,33 @@ class _GestionAdministradoresTabState
                         onPressed: () async {
                           if (!formKey.currentState!.validate()) return;
                           widget.onCloseModal?.call();
-                          final farmNames = widget.fincas
-                              .where((f) => selectedFarmIds.contains(f.id))
-                              .map((f) => f.name)
-                              .toList();
-                          final updated =
-                              await widget.repository.updateAdministrador(
-                            id: admin.id,
-                            fullName: nameCtrl.text.trim(),
-                            email: emailCtrl.text.trim(),
-                            farmIds: selectedFarmIds,
-                          );
-                          final updatedWithNames = updated.copyWith(
-                            fullName: nameCtrl.text.trim(),
-                            email: emailCtrl.text.trim(),
-                            farmIds: selectedFarmIds,
-                            farmNames: farmNames,
-                          );
-                          if (!mounted) return;
-                          setState(() => _admins[index] = updatedWithNames);
-                          widget.onRefresh();
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text('Administrador actualizado.')),
-                          );
+                          try {
+                            final farmNames = widget.fincas
+                                .where((f) => selectedFarmIds.contains(f.id))
+                                .map((f) => f.name)
+                                .toList();
+                            final updated =
+                                await widget.repository.updateAdministrador(
+                              id: admin.id,
+                              fullName: nameCtrl.text.trim(),
+                              email: emailCtrl.text.trim(),
+                              farmIds: selectedFarmIds,
+                            );
+                            final updatedWithNames = updated.copyWith(
+                              fullName: nameCtrl.text.trim(),
+                              email: emailCtrl.text.trim(),
+                              farmIds: selectedFarmIds,
+                              farmNames: farmNames,
+                            );
+                            if (!mounted) return;
+                            setState(() => _admins[index] = updatedWithNames);
+                            widget.onRefresh();
+                            _showSnackBar('Administrador actualizado.');
+                          } catch (e) {
+                            if (!mounted) return;
+                            _showSnackBar('No se pudo actualizar el administrador: $e',
+                            );
+                          }
                         },
                         icon: const Icon(Icons.check, size: 16),
                         label: const Text('Actualizar Administrador'),
@@ -420,34 +456,41 @@ class _GestionAdministradoresTabState
     widget.onOpenModal?.call(modalWidget);
   }
 
-  void _toggleAdminStatus(AdministradorModel admin, int index) async {
-    final updated = await widget.repository.updateAdministrador(
-      id: admin.id,
-      isActive: !admin.isActive,
-    );
-    if (!mounted) return;
-    setState(() => _admins[index] = updated.copyWith(isActive: !admin.isActive));
-    widget.onRefresh();
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          !admin.isActive
-              ? 'Administrador activado.'
-              : 'Administrador desactivado.',
-        ),
-      ),
-    );
+  Future<void> _toggleAdminStatus(AdministradorModel admin, int index) async {
+    final nextActive = !admin.isActive;
+    try {
+      final updated = await widget.repository.updateAdministrador(
+        id: admin.id,
+        isActive: nextActive,
+      );
+      if (!mounted) return;
+      setState(() => _admins[index] = updated.copyWith(isActive: nextActive));
+      widget.onRefresh();
+      _showSnackBar(nextActive
+            ? 'Administrador activado.'
+            : 'Administrador desactivado.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      _showSnackBar('No se pudo cambiar el estado: $e');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final headerStyle = GoogleFonts.plusJakartaSans(
+      fontSize: 12,
+      fontWeight: FontWeight.w800,
+      color: textSecondary,
+      letterSpacing: 0.6,
+    );
+
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFF1F5F9)),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -468,10 +511,13 @@ class _GestionAdministradoresTabState
                 style: ElevatedButton.styleFrom(
                   backgroundColor: primaryColor,
                   foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 icon: const Icon(Icons.person_add_alt_1, size: 18),
                 label: const Text('Nuevo Administrador'),
@@ -480,7 +526,12 @@ class _GestionAdministradoresTabState
           ),
           const SizedBox(height: 20),
           if (_isLoading)
-            const Center(child: CircularProgressIndicator())
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 32),
+                child: CircularProgressIndicator(),
+              ),
+            )
           else if (_admins.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 40),
@@ -498,6 +549,12 @@ class _GestionAdministradoresTabState
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: DataTable(
+                headingTextStyle: headerStyle,
+                dataTextStyle: GoogleFonts.plusJakartaSans(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                  color: textSecondary,
+                ),
                 columns: const [
                   DataColumn(label: Text('NOMBRE')),
                   DataColumn(label: Text('EMAIL')),
@@ -510,17 +567,29 @@ class _GestionAdministradoresTabState
                   final admin = entry.value;
                   return DataRow(
                     cells: [
-                      DataCell(Text(admin.fullName,
+                      DataCell(
+                        Text(
+                          admin.fullName,
                           style: GoogleFonts.plusJakartaSans(
-                              fontWeight: FontWeight.w700))),
+                            fontWeight: FontWeight.w700,
+                            color: textPrimary,
+                          ),
+                        ),
+                      ),
                       DataCell(Text(admin.email)),
-                      DataCell(Text(admin.farmNames.isNotEmpty
-                          ? admin.farmNames.join(', ')
-                          : 'Sin fincas')),
+                      DataCell(
+                        Text(
+                          admin.farmNames.isNotEmpty
+                              ? admin.farmNames.join(', ')
+                              : 'Sin fincas',
+                        ),
+                      ),
                       DataCell(
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 4),
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: admin.isActive
                                 ? const Color(0xFFECFDF5)
@@ -543,8 +612,10 @@ class _GestionAdministradoresTabState
                         Row(
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.edit_outlined,
-                                  color: Color(0xFF2563EB)),
+                              icon: const Icon(
+                                Icons.edit_outlined,
+                                color: Color(0xFF2563EB),
+                              ),
                               tooltip: 'Editar Administrador',
                               onPressed: () => _showEditAdminModal(admin, idx),
                             ),
@@ -553,7 +624,9 @@ class _GestionAdministradoresTabState
                                 admin.isActive
                                     ? Icons.block
                                     : Icons.check_circle_outline,
-                                color: admin.isActive ? Colors.orange : Colors.green,
+                                color: admin.isActive
+                                    ? Colors.orange
+                                    : Colors.green,
                               ),
                               tooltip: admin.isActive ? 'Desactivar' : 'Activar',
                               onPressed: () => _toggleAdminStatus(admin, idx),
@@ -571,3 +644,5 @@ class _GestionAdministradoresTabState
     );
   }
 }
+
+

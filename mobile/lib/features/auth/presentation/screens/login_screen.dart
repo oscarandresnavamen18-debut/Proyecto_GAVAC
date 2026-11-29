@@ -1,5 +1,5 @@
+﻿import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/network/api_client.dart';
@@ -8,6 +8,7 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/session/app_session.dart';
 import '../../data/services/auth_api_service.dart';
 import '../widgets/captcha_widget.dart';
+import '../widgets/email_autocomplete_field.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.repository = const AuthApiService()});
@@ -76,6 +77,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
+    if (kIsWeb && _captchaToken == null) {
+      _showMessage('Completa la verificación reCAPTCHA.');
+      return;
+    }
 
     setState(() => _isLoading = true);
     try {
@@ -83,38 +88,41 @@ class _LoginScreenState extends State<LoginScreen> {
       final result = await widget.repository.login(
         email: email,
         password: _passwordController.text,
-        captchaToken: kIsWeb ? 'bypass-token' : null,
+        captchaToken: kIsWeb ? _captchaToken : null,
       );
+      await AppSession.saveSession(result.accessToken);
+      AppSession.role = result.role ?? 'ADMIN';
+      await AppSession.loadProfile();
+
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('gavac_saved_email', email);
       } catch (_) {}
-      await AppSession.saveSession(result.accessToken);
-      AppSession.role = result.role ?? 'ADMIN';
-      try {
-        await AppSession.loadProfile();
-      } catch (error) {
-        debugPrint('No se pudo cargar el perfil: $error');
-      }
+
       if (!mounted) return;
       Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
     } on ApiException catch (error) {
+      await AppSession.clear();
       if (!mounted) return;
       _resetCaptcha?.call();
-      setState(() => _captchaToken = null);
       _showMessage(switch (error.statusCode) {
         0 => 'No se pudo conectar con el servicio. Inténtalo de nuevo.',
-        400 =>
-          error.message.isNotEmpty
-              ? error.message
-              : 'No se pudo procesar la solicitud. Inténtalo de nuevo.',
         401 => 'Correo o contraseña incorrectos.',
         403 => 'Tu cuenta no está activa o no tiene acceso.',
-        _ => 'No se pudo iniciar sesión. Inténtalo de nuevo.',
+        _ =>
+          error.message.isNotEmpty
+              ? error.message
+              : 'No se pudo iniciar sesión. Inténtalo de nuevo.',
       });
     } on FormatException {
+      await AppSession.clear();
       if (mounted) {
         _showMessage('El servicio respondió con un formato no válido.');
+      }
+    } catch (error) {
+      await AppSession.clear();
+      if (mounted) {
+        _showMessage('Error inesperado al iniciar sesión: $error');
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -382,6 +390,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       const SizedBox(height: 32),
+                      if (kIsWeb) ...[
+                        _buildCaptcha(),
+                        const SizedBox(height: 20),
+                      ],
                       SizedBox(
                         width: double.infinity,
                         height: 56,
@@ -515,6 +527,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 32),
+              if (kIsWeb) ...[_buildCaptcha(), const SizedBox(height: 20)],
               SizedBox(
                 width: double.infinity,
                 height: 52,
@@ -591,43 +604,12 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        TextFormField(
+        EmailAutocompleteField(
           controller: controller,
-          keyboardType: keyboardType,
-          style: TextStyle(color: _formText),
-          cursorColor: GavacColors.primary,
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: TextStyle(color: _mutedText),
-            prefixIcon: Icon(prefixIcon, color: _mutedText),
-            filled: true,
-            fillColor: _fieldBackground,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: _fieldBorder),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: _fieldBorder),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: GavacColors.primary,
-                width: 2,
-              ),
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
-          ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Este campo es obligatorio';
-            }
-            return null;
-          },
+          hintText: hint,
+          fillColor: _fieldBackground,
+          borderColor: _fieldBorder,
+          focusedBorderColor: GavacColors.primary,
         ),
       ],
     );
