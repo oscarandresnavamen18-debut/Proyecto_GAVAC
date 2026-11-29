@@ -6,8 +6,22 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.db import get_db
 from app.routers import (
-    alerts, animals, auth, breeding, dashboard, events, exits, farms, health_records, inventory, lots,
-    production, reports, social_auth, users,
+    alerts,
+    animals,
+    auth,
+    breeding,
+    dashboard,
+    events,
+    exits,
+    farms,
+    health_records,
+    inventory,
+    lots,
+    owner,
+    production,
+    reports,
+    social_auth,
+    users,
 )
 
 app = FastAPI(title="Gestión Ganadera API")
@@ -50,5 +64,6 @@ for router in (
     reports.router,
     social_auth.router,
     users.router,
+    owner.router,
 ):
     app.include_router(router)
