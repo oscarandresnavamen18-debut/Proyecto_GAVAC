@@ -1,5 +1,5 @@
-
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
@@ -28,12 +28,12 @@ class ApiClient {
   }
 
   static Future<Map<String, dynamic>> post(
-      String endpoint,
-      Map<String, dynamic> body, {
-        String? token,
-      }) async {
+    String endpoint,
+    Map<String, dynamic> body, {
+    String? token,
+  }) async {
     final response = await _send(
-          () => http.post(
+      () => http.post(
         Uri.parse('$baseUrl$endpoint'),
         headers: _headers(token, json: true),
         body: jsonEncode(body),
@@ -41,16 +41,18 @@ class ApiClient {
     );
     final data = _decodeResponse(response);
     if (data is Map<String, dynamic>) return data;
-    throw const FormatException('El servidor devolvió una respuesta no válida.');
+    throw const FormatException(
+      'El servidor devolvió una respuesta no válida.',
+    );
   }
 
   static Future<dynamic> postAction(
-      String endpoint,
-      Map<String, dynamic> body, {
-        String? token,
-      }) async {
+    String endpoint,
+    Map<String, dynamic> body, {
+    String? token,
+  }) async {
     final response = await _send(
-          () => http.post(
+      () => http.post(
         Uri.parse('$baseUrl$endpoint'),
         headers: _headers(token, json: true),
         body: jsonEncode(body),
@@ -60,12 +62,12 @@ class ApiClient {
   }
 
   static Future<Map<String, dynamic>> patch(
-      String endpoint,
-      Map<String, dynamic> body, {
-        String? token,
-      }) async {
+    String endpoint,
+    Map<String, dynamic> body, {
+    String? token,
+  }) async {
     final response = await _send(
-          () => http.patch(
+      () => http.patch(
         Uri.parse('$baseUrl$endpoint'),
         headers: _headers(token, json: true),
         body: jsonEncode(body),
@@ -73,18 +75,14 @@ class ApiClient {
     );
     final data = _decodeResponse(response);
     if (data is Map<String, dynamic>) return data;
-    throw const FormatException('El servidor devolvió una respuesta no válida.');
+    throw const FormatException(
+      'El servidor devolvió una respuesta no válida.',
+    );
   }
 
-  static Future<Uint8List> getBytes(
-      String endpoint, {
-        String? token,
-      }) async {
+  static Future<Uint8List> getBytes(String endpoint, {String? token}) async {
     final response = await _send(
-          () => http.get(
-        Uri.parse('$baseUrl$endpoint'),
-        headers: _headers(token),
-      ),
+      () => http.get(Uri.parse('$baseUrl$endpoint'), headers: _headers(token)),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       _decodeResponse(response);
@@ -96,57 +94,40 @@ class ApiClient {
     return response.bodyBytes;
   }
 
-  static Future<dynamic> get(
-      String endpoint, {
-        String? token,
-      }) async {
+  static Future<dynamic> get(String endpoint, {String? token}) async {
     final response = await _send(
-          () => http.get(
-        Uri.parse('$baseUrl$endpoint'),
-        headers: _headers(token),
-      ),
+      () => http.get(Uri.parse('$baseUrl$endpoint'), headers: _headers(token)),
     );
     return _decodeResponse(response);
   }
 
-  static Future<void> delete(
-      String endpoint, {
-        String? token,
-      }) async {
+  static Future<void> delete(String endpoint, {String? token}) async {
     final response = await _send(
-          () => http.delete(
-        Uri.parse('$baseUrl$endpoint'),
-        headers: _headers(token),
-      ),
+      () =>
+          http.delete(Uri.parse('$baseUrl$endpoint'), headers: _headers(token)),
     );
     _decodeResponse(response, allowEmptyBody: true);
   }
 
-  static Map<String, String> _headers(
-      String? token, {
-        bool json = false,
-      }) => {
+  static Map<String, String> _headers(String? token, {bool json = false}) => {
     if (json) 'Content-Type': 'application/json',
     if (token != null) 'Authorization': 'Bearer $token',
   };
 
   static Future<http.Response> _send(
-      Future<http.Response> Function() request,
-      ) async {
+    Future<http.Response> Function() request,
+  ) async {
     try {
       return await request();
     } on http.ClientException catch (error) {
-      throw ApiException(
-        0,
-        'No se pudo conectar con el servidor: $error',
-      );
+      throw ApiException(0, 'No se pudo conectar con el servidor: $error');
     }
   }
 
   static dynamic _decodeResponse(
-      http.Response response, {
-        bool allowEmptyBody = false,
-      }) {
+    http.Response response, {
+    bool allowEmptyBody = false,
+  }) {
     final body = response.body.trim();
     dynamic data;
 
@@ -167,9 +148,7 @@ class ApiClient {
     } else if (!allowEmptyBody &&
         response.statusCode >= 200 &&
         response.statusCode < 300) {
-      throw const FormatException(
-        'El servidor devolvió una respuesta vacía.',
-      );
+      throw const FormatException('El servidor devolvió una respuesta vacía.');
     }
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
