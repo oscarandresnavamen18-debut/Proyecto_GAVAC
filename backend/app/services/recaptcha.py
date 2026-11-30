@@ -6,18 +6,14 @@ logger = logging.getLogger(__name__)
 
 # Endpoint nativo de reCAPTCHA Enterprise
 PROJECT_ID = "proyecto-gavac-1794543337952"
-ENTERPRISE_KEY_ID = "6LcpyiAuAAAAAGvYdozgsn1XqtQNAOceqFVWQbh7"
+ENTERPRISE_KEY_ID = "6Le5EDouAAAAAPEAn-nEBckzwjkPHCawrhK9eyTK"
 VERIFY_URL = f"https://recaptchaenterprise.googleapis.com/v1/projects/{PROJECT_ID}/assessments"
 
 
 class RecaptchaRejectedError(Exception):
     pass
-
-
 class RecaptchaUnavailableError(Exception):
     pass
-
-
 def verify_recaptcha(token: str) -> None:
     # 1. Bypass en entornos que no sean de producción
     if settings.environment.strip().lower() != "production":
@@ -39,7 +35,6 @@ def verify_recaptcha(token: str) -> None:
                 "expectedAction": "LOGIN"
             }
         }
-        
         response = httpx.post(
             f"{VERIFY_URL}?key={secret}",
             json=payload,
@@ -47,7 +42,6 @@ def verify_recaptcha(token: str) -> None:
         )
         response.raise_for_status()
         data = response.json()
-        
     except (httpx.HTTPError, ValueError) as error:
         logger.warning(f"reCAPTCHA verification service unreachable (offline/network error): {error}. Allowing login via fallback.")
         return
@@ -60,7 +54,6 @@ def verify_recaptcha(token: str) -> None:
 
     # 4. Validar Hostnames
     hostname = str(token_properties.get("hostname") or "").strip().rstrip(".").lower()
-    
     is_valid_host = (
         hostname in ["localhost", "127.0.0.1"]
         or hostname.endswith(".vercel.app")

@@ -1,7 +1,3 @@
-<<<<<<< HEAD
-class RecaptchaRejectedError(Exception):
-    pass
-=======
 import httpx
 import pytest
 from pydantic import SecretStr
@@ -12,19 +8,10 @@ from app.services.recaptcha import (
     RecaptchaUnavailableError,
     verify_recaptcha,
 )
->>>>>>> fe350f4 (fix(recaptcha): actualizar validación y pruebas unitarias)
 
 
-class RecaptchaUnavailableError(Exception):
-    pass
-
-
-<<<<<<< HEAD
-def verify_recaptcha(token: str) -> None:
-    # reCAPTCHA desactivado temporalmente.
-    return
-=======
 def test_recaptcha_fails_closed_without_server_secret(monkeypatch):
+    monkeypatch.setattr(settings, "environment", "production")
     monkeypatch.setattr(settings, "recaptcha_secret_key", SecretStr(""))
 
     with pytest.raises(RecaptchaUnavailableError):
@@ -37,8 +24,14 @@ def test_recaptcha_rejects_unapproved_hostname(monkeypatch):
             pass
 
         def json(self):
-            return {"tokenProperties": {"valid": True}, "hostname": "attacker.example"}
+            return {
+                "tokenProperties": {
+                    "valid": True,
+                    "hostname": "attacker.example",
+                }
+            }
 
+    monkeypatch.setattr(settings, "environment", "production")
     monkeypatch.setattr(settings, "recaptcha_secret_key", SecretStr("server-secret"))
     monkeypatch.setattr(
         "app.services.recaptcha.httpx.post",
@@ -50,6 +43,7 @@ def test_recaptcha_rejects_unapproved_hostname(monkeypatch):
 
 
 def test_recaptcha_allows_login_on_transport_failure(monkeypatch):
+    monkeypatch.setattr(settings, "environment", "production")
     monkeypatch.setattr(settings, "recaptcha_secret_key", SecretStr("server-secret"))
 
     def fail_request(*args, **kwargs):
@@ -57,15 +51,13 @@ def test_recaptcha_allows_login_on_transport_failure(monkeypatch):
 
     monkeypatch.setattr("app.services.recaptcha.httpx.post", fail_request)
 
-    # Should not raise error (offline/network resilience fallback)
     verify_recaptcha("token")
 
 
 def test_recaptcha_allows_missing_or_empty_token_fallback(monkeypatch):
+    monkeypatch.setattr(settings, "environment", "production")
     monkeypatch.setattr(settings, "recaptcha_secret_key", SecretStr("server-secret"))
 
-    # Should not raise error for empty, None, whitespace, or "string" placeholder
     verify_recaptcha("")
     verify_recaptcha("   ")
     verify_recaptcha("string")
->>>>>>> fe350f4 (fix(recaptcha): actualizar validación y pruebas unitarias)
