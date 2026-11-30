@@ -92,3 +92,48 @@ solucinar la problematica para continuar haciendo pruebas.
 - **Comportamiento esperado:** La base de datos debe estar conectada y operativa junto con el servidor para permitir el registro y el inicio de sesión de los usuarios.
 - **Comportamiento actual:** Falla la conexión entre el servidor y la base de datos, bloqueando el acceso al sistema y la continuidad de las pruebas QA.
 - **Severidad:** Crítica (bloquea completamente el acceso y las pruebas funcionales).
+
+
+### 12. Bloqueo total en el inicio de sesión (Login)
+- **Módulo:** Autenticación / Login
+- **Responsable:** Encargado de Autenticación / Backend
+- **Descripción:** Al ingresar credenciales válidas en la pantalla de inicio de sesión y presionar **Entrar al Sistema**, la aplicación no permite acceder al sistema (muestra error de autenticación y reinicia la verificación).
+- **Comportamiento esperado:** Validar las credenciales correctamente, mantener la sesión iniciada y redirigir al usuario al Panel Principal según su rol.
+- **Comportamiento actual:** El inicio de sesión falla de forma persistente, impidiendo el ingreso a la plataforma y bloqueando la ejecución de pruebas funcionales.
+- **Severidad:** Crítica (bloquea completamente el acceso al sistema).
+
+
+### 13. Falso bloqueo al registrar vacunas con animales ya existentes
+- **Módulo:** Sanidad / Registro de Vacunas
+- **Responsable:** Encargado de Sanidad / Backend
+- **Descripción:** Al intentar registrar una nueva vacuna en el módulo de Sanidad, el sistema muestra una validación indicando que no existen animales registrados, a pesar de que ya hay animales activos registrados en la finca.
+- **Comportamiento esperado:** Consultar y listar correctamente los animales registrados en la base de datos para permitir asociar la vacuna correspondiente.
+- **Comportamiento actual:** El módulo bloquea el formulario indicando ausencia de animales registrados, impidiendo completar el registro de vacunación.
+- **Severidad:** Alta (bloquea el flujo funcional de registro en el módulo de Sanidad).
+
+
+### 14. Falso bloqueo al registrar reproducción sin detección de hembras existentes
+- **Módulo:** Reproducción / Registro Reproductivo
+- **Responsable:** Encargado de Reproducción / Backend
+- **Descripción:** Al intentar crear un registro en el módulo de Reproducción, el sistema impide continuar alegando que no existen hembras registradas, aunque sí hay animales de sexo hembra registrados previamente en el sistema.
+- **Comportamiento esperado:** Filtrar y mostrar las hembras registradas disponibles para permitir asociarlas al evento reproductivo.
+- **Comportamiento actual:** El sistema bloquea la operación indicando que no hay hembras registradas, impidiendo registrar el evento de reproducción.
+- **Severidad:** Alta (bloquea el flujo funcional de registro en el módulo de Reproducción).
+
+
+### 15. Desincronización de datos entre Inicio y el Módulo de Producción
+- **Módulo:** Producción / Panel Principal (Inicio)
+- **Responsable:** Encargado de Producción / Frontend - Backend
+- **Descripción:** El panel de **Inicio** muestra correctamente los animales registrados en la finca (`Total Animales: 4` — `1 hembra · 3 machos`) junto con sus promedios históricos (`Peso promedio: 25 kg`, `Leche producida: 15,8 L`), pero al ingresar al **Módulo de Producción** todos los indicadores aparecen en `0 L` / `0 kg` y sin historial sincronizado.
+- **Comportamiento esperado:** El Módulo de Producción debe cargar y reflejar los mismos animales y métricas consolidadas que se muestran en la pantalla de Inicio para la finca activa.
+- **Comportamiento actual:** Existe desincronización de estado o consulta entre vistas: Inicio reconoce los animales y métricas de la finca, mientras que Producción, Sanidad y Reproducción no los detectan.
+- **Severidad:** Alta (impide consultar métricas reales y operar con los animales existentes en los módulos secundarios).
+
+
+### 16. Inconsistencia en contador de Gestantes y fecha esperada vacía en Inseminación
+- **Módulo:** Reproducción / Control Reproducción
+- **Responsable:** Encargado de Reproducción / Frontend - Backend
+- **Descripción:** Al registrar eventos reproductivos para la hembra con chapeta `8856` (`Preñez` del `08/07/2026`, `Celo` del `29/11/2026`, `Inseminación` del `29/11/2026` y `Parto` del `29/11/2026`), los contadores de Celos, Inseminaciones y Partos se actualizan a `1`, pero el contador de `Gestantes` se muestra en `0` y la columna `FECHA ESPERADA` del evento `Inseminación` aparece en `-` a pesar de haberse proyectado fecha de parto en el formulario.
+- **Comportamiento esperado:** Reflejar de forma coherente el estado reproductivo de la hembra en el indicador de `Gestantes` y mostrar la fecha esperada calculada cuando corresponda en el historial reproductivo.
+- **Comportamiento actual:** El contador de `Gestantes` queda en `0` tras registrar los eventos y el campo `FECHA ESPERADA` muestra `-` en el registro de `Inseminación`.
+- **Severidad:** Media (afecta la precisión de las métricas del tablero reproductivo y la trazabilidad de fechas proyectadas).
