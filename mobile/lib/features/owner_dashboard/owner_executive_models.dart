@@ -752,7 +752,7 @@ class OwnerExecutiveConstants {
       ),
     ];
 
-    const initialAlerts = [
+    final initialAlerts = [
       FinancialAlertItem(
         title: 'Mayor inventario · Hacienda La Primavera',
         detail:

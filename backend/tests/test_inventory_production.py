@@ -40,9 +40,14 @@ def _create_farm_and_animal(client, headers, tag="VACA-001"):
 
 def test_inventory_create_list_deactivate_and_isolate_farms(client):
     owner_headers = _register(client, "inventory-owner@example.com")
-    other_headers = _register(client, "inventory-other@example.com")
     _create_farm_and_animal(client, owner_headers)
-    _create_farm_and_animal(client, other_headers, "VACA-002")
+    f2 = client.post("/api/v1/farms", json={"nombre": "Finca 2 Inv"}, headers=owner_headers).json()["id"]
+    client.post("/api/v1/users", json={
+        "nombre": "Mayordomo 2", "email": "mayo-inv@example.com", "password": "clave-segura-123",
+        "role": "MAYORDOMO", "farm_id": f2
+    }, headers=owner_headers)
+    other_tok = client.post("/api/v1/auth/login", json={"email": "mayo-inv@example.com", "password": "clave-segura-123"}).json()["access_token"]
+    other_headers = {"Authorization": f"Bearer {other_tok}"}
 
     created = client.post(
         "/api/v1/inventory",
@@ -82,9 +87,14 @@ def test_inventory_create_list_deactivate_and_isolate_farms(client):
 
 def test_production_create_list_delete_and_isolate_farms(client):
     owner_headers = _register(client, "production-owner@example.com")
-    other_headers = _register(client, "production-other@example.com")
     _, animal = _create_farm_and_animal(client, owner_headers, "VACA-003")
-    _create_farm_and_animal(client, other_headers, "VACA-004")
+    f2 = client.post("/api/v1/farms", json={"nombre": "Finca 2 Prod"}, headers=owner_headers).json()["id"]
+    client.post("/api/v1/users", json={
+        "nombre": "Mayordomo Prod", "email": "mayo-prod@example.com", "password": "clave-segura-123",
+        "role": "MAYORDOMO", "farm_id": f2
+    }, headers=owner_headers)
+    other_tok = client.post("/api/v1/auth/login", json={"email": "mayo-prod@example.com", "password": "clave-segura-123"}).json()["access_token"]
+    other_headers = {"Authorization": f"Bearer {other_tok}"}
 
     created = client.post(
         "/api/v1/production",

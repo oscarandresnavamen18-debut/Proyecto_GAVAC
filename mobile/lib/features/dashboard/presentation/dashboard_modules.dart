@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 import '../../../core/session/app_session.dart';
 
@@ -9,6 +9,7 @@ class DashboardModule {
     required this.label,
     this.permission,
     this.adminOnly = false,
+    this.duenoOnly = false,
   });
 
   final IconData icon;
@@ -16,9 +17,11 @@ class DashboardModule {
   // Clave de permiso del backend; null = siempre visible.
   final String? permission;
   final bool adminOnly;
+  final bool duenoOnly;
 
   /// Indica si el usuario en sesión puede ver este módulo.
   bool get isVisible {
+    if (duenoOnly) return AppSession.isDueno;
     if (adminOnly) return AppSession.isAdmin;
     return permission == null || AppSession.canAccess(permission!);
   }
@@ -77,7 +80,7 @@ abstract final class DashboardModules {
     DashboardModule(
       icon: Icons.workspace_premium_outlined,
       label: 'Dueño / Ganadero',
-      adminOnly: true,
+      duenoOnly: true,
     ),
   ];
 }

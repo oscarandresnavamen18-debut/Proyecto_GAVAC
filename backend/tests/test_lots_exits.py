@@ -92,7 +92,12 @@ def test_lots_are_isolated_and_require_registro_permission(client):
     h, farm_id = _admin_farm(client)
     norte = _lot(client, h, "Norte")
     animal = _animal(client, h, farm_id, "V-1")
-    other, _ = _admin_farm(client, email="otro@ganadera.com")
+    f2 = client.post("/api/v1/farms", json={"nombre": "Finca Potreros 2"}, headers=h).json()["id"]
+    client.post("/api/v1/users", json={
+        "nombre": "Operario 2", "email": "op2@ganadera.com", "password": PASSWORD,
+        "role": "MAYORDOMO", "farm_id": f2
+    }, headers=h)
+    other = _auth(client.post("/api/v1/auth/login", json={"email": "op2@ganadera.com", "password": PASSWORD}).json()["access_token"])
 
     assert client.get("/api/v1/lots", headers=other).json() == []
     assert client.post("/api/v1/lots/move", json={"animal_ids": [animal], "lote_destino_id": norte},
