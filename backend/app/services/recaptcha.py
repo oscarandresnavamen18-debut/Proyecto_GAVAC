@@ -1,4 +1,3 @@
-
 class RecaptchaRejectedError(Exception):
     pass
 
