@@ -602,10 +602,15 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Ganado y Costo Diario por Finca',
-                style: _font(size: 15, weight: FontWeight.w700),
+              Expanded(
+                child: Text(
+                  'Ganado y Costo Diario por Finca',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: _font(size: 15, weight: FontWeight.w700),
+                ),
               ),
+              const SizedBox(width: 8),
               Text(
                 'Prom. ${_snapshot.avgHeadsPerFarm.round()} hd/finca',
                 style: _font(
@@ -748,10 +753,15 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Banca y Precios de Carne al Día',
-                style: _font(size: 15, weight: FontWeight.w700),
+              Expanded(
+                child: Text(
+                  'Banca y Precios de Carne al Día',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: _font(size: 15, weight: FontWeight.w700),
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
