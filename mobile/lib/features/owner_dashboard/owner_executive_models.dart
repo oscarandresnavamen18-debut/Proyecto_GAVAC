@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 import '../dueno/data/models/dueno_models.dart';
 
@@ -7,6 +7,36 @@ enum MetricTone { neutral, profit, warning, risk }
 enum HorizonWindow { d30, d90, cycle }
 
 enum CattleCategory { engorde, levante, salida, cria }
+
+String formatCopCurrency(num pesos) {
+  final isNegative = pesos < 0;
+  final absRounded = pesos.abs().round();
+  final digits = absRounded.toString();
+  final buffer = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) {
+      buffer.write('.');
+    }
+    buffer.write(digits[i]);
+  }
+  return '${isNegative ? '-' : ''}\$${buffer.toString()} COP';
+}
+
+String formatCopMillions(double millions, {int decimals = 1}) {
+  return formatCopCurrency(millions * 1e6);
+}
+
+String formatHeadsCount(int heads) {
+  final digits = heads.abs().toString();
+  final buffer = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) {
+      buffer.write('.');
+    }
+    buffer.write(digits[i]);
+  }
+  return '${heads < 0 ? '-' : ''}${buffer.toString()} ${heads == 1 ? 'cabeza' : 'cabezas'}';
+}
 
 class OwnerExecutiveTokens {
   static const Color brandPrimary = Color(0xFF1A3A32);
@@ -248,6 +278,9 @@ class OwnerDashboardSnapshot {
 
   int get totalHeads => farms.fold(0, (sum, f) => sum + f.heads);
 
+  double get totalStandingWeightKg =>
+      farms.fold(0, (sum, f) => sum + (f.heads * f.avgWeightKg));
+
   double get totalStandingValueMillions =>
       farms.fold(0, (sum, f) => sum + f.standingValueMillions(refPricePerKg));
 
@@ -305,8 +338,8 @@ class OwnerDashboardSnapshot {
       HorizonWindow.cycle => 1.65,
     };
     final horizonTag = switch (horizon) {
-      HorizonWindow.d30 => '30D',
-      HorizonWindow.d90 => '90D',
+      HorizonWindow.d30 => '30 DÍAS',
+      HorizonWindow.d90 => '90 DÍAS',
       HorizonWindow.cycle => 'CICLO',
     };
 
@@ -326,31 +359,32 @@ class OwnerDashboardSnapshot {
     final scopedLoss =
         activeFarms.fold<double>(0, (sum, f) => sum + f.periodLossMillions) *
         factor;
-    final avgPerHead = scopedHeads > 0 ? (scopedGain / scopedHeads) : 0.0;
+    final netEstimate = scopedGain - scopedLoss;
+    final avgPerHeadMillions = scopedHeads > 0 ? (scopedGain / scopedHeads) : 0.0;
 
     return [
       ExecutiveKpiItem(
         label: 'GANANCIAS ($horizonTag)',
-        value: '${scopedGain.toStringAsFixed(0)} M',
-        delta: 'Prom./hd ${avgPerHead.toStringAsFixed(2)} M',
+        value: formatCopMillions(scopedGain),
+        delta: 'Prom. por cabeza: ${formatCopMillions(avgPerHeadMillions)}',
         tone: MetricTone.profit,
       ),
       ExecutiveKpiItem(
         label: 'COSTOS DEL DÍA',
-        value: '${scopedDailyCost.toStringAsFixed(2)} M/d',
-        delta: 'En ${activeFarms.length} finca(s) · $scopedHeads hd',
+        value: '${formatCopMillions(scopedDailyCost)}/día',
+        delta: 'En ${activeFarms.length} finca(s) · ${formatHeadsCount(scopedHeads)}',
         tone: MetricTone.warning,
       ),
       ExecutiveKpiItem(
         label: 'PÉRDIDAS ($horizonTag)',
-        value: '${scopedLoss.toStringAsFixed(1)} M',
-        delta: 'Desviación y mermas',
-        tone: MetricTone.risk,
+        value: formatCopMillions(scopedLoss),
+        delta: 'Balance neto est.: ${formatCopMillions(netEstimate)}',
+        tone: netEstimate >= 0 ? MetricTone.profit : MetricTone.risk,
       ),
       ExecutiveKpiItem(
         label: 'PROM. GANADO / FINCA',
-        value: '${(scopedHeads / activeFarms.length).round()} hd',
-        delta: 'Total activo: $scopedHeads hd',
+        value: formatHeadsCount((scopedHeads / activeFarms.length).round()),
+        delta: 'Total activo: ${formatHeadsCount(scopedHeads)}',
         tone: MetricTone.neutral,
       ),
     ];
@@ -398,6 +432,7 @@ class OwnerDashboardSnapshot {
     }
 
     final firstFarmName = updatedFarms.first.name;
+    final totalCount = updatedFarms.fold(0, (s, f) => s + f.heads);
     final updatedLots = lots.asMap().entries.map((entry) {
       final idx = entry.key;
       final lot = entry.value;
@@ -407,7 +442,7 @@ class OwnerDashboardSnapshot {
 
     return OwnerDashboardSnapshot(
       scopeLabel:
-          '${updatedFarms.length} Fincas · ${updatedFarms.fold(0, (s, f) => s + f.heads)} HD ($firstFarmName y red)',
+          '${updatedFarms.length} Fincas · ${formatHeadsCount(totalCount)} ($firstFarmName y red)',
       marketQuote: marketQuote,
       syncLabel: syncLabel,
       farms: updatedFarms,
@@ -474,19 +509,19 @@ class OwnerDashboardSnapshot {
       ),
     );
 
+    final totalCount = updatedFarms.fold(0, (s, f) => s + f.heads);
     final newAlert = FinancialAlertItem(
       title: 'Venta simulada · ${target.name}',
       detail:
-          'Salida de $actualSold hd a \$$pricePerKg/kg (+\$${netGainMillions.toStringAsFixed(1)} M).',
-      badge: '-\${saleValueMillions.toStringAsFixed(1)} M',
+          'Salida de ${formatHeadsCount(actualSold)} a ${formatCopCurrency(pricePerKg)}/kg (+${formatCopMillions(netGainMillions)}).',
+      badge: '-${formatCopMillions(saleValueMillions)}',
       tone: MetricTone.profit,
     );
 
     return OwnerDashboardSnapshot(
-      scopeLabel:
-          '${updatedFarms.length} Fincas · ${updatedFarms.fold(0, (s, f) => s + f.heads)} HD',
+      scopeLabel: '${updatedFarms.length} Fincas · ${formatHeadsCount(totalCount)}',
       marketQuote: marketQuote,
-      syncLabel: 'Simulación: Venta de $actualSold hd en ${target.name}',
+      syncLabel: 'Simulación: Venta de ${formatHeadsCount(actualSold)} en ${target.name}',
       farms: updatedFarms,
       lots: lots,
       alerts: [newAlert, ...alerts.take(3)],
@@ -526,19 +561,19 @@ class OwnerDashboardSnapshot {
       ),
     );
 
+    final totalCount = updatedFarms.fold(0, (s, f) => s + f.heads);
     final newAlert = FinancialAlertItem(
       title: 'Movimiento de ganado · ${origin.name} → ${destination.name}',
       detail:
-          'Traslado de $moved cabezas y costo diario asociado de \$${dailyShift.toStringAsFixed(2)} M/d.',
-      badge: '$moved hd',
+          'Traslado de ${formatHeadsCount(moved)} y costo diario asociado de ${formatCopMillions(dailyShift)}/día.',
+      badge: formatHeadsCount(moved),
       tone: MetricTone.warning,
     );
 
     return OwnerDashboardSnapshot(
-      scopeLabel:
-          '${updatedFarms.length} Fincas · ${updatedFarms.fold(0, (s, f) => s + f.heads)} HD',
+      scopeLabel: '${updatedFarms.length} Fincas · ${formatHeadsCount(totalCount)}',
       marketQuote: marketQuote,
-      syncLabel: 'Simulación: Traslado de $moved hd a ${destination.name}',
+      syncLabel: 'Simulación: Traslado de ${formatHeadsCount(moved)} a ${destination.name}',
       farms: updatedFarms,
       lots: lots,
       alerts: [newAlert, ...alerts.take(3)],
@@ -584,17 +619,17 @@ class OwnerDashboardSnapshot {
       ),
     );
 
+    final totalCount = updatedFarms.fold(0, (s, f) => s + f.heads);
     final newAlert = FinancialAlertItem(
       title: 'Nuevo lote · ${newLot.lotName} (${targetFarm.name})',
       detail:
-          '$heads hd · Peso prom. ${avgWeightKg.toStringAsFixed(0)} kg · CKG \$$ckgPerKg/kg.',
-      badge: '+$heads hd',
+          '${formatHeadsCount(heads)} · Peso prom. ${avgWeightKg.toStringAsFixed(0)} kg · Costo/kg ${formatCopCurrency(ckgPerKg)}.',
+      badge: '+${formatHeadsCount(heads)}',
       tone: tone,
     );
 
     return OwnerDashboardSnapshot(
-      scopeLabel:
-          '${updatedFarms.length} Fincas · ${updatedFarms.fold(0, (s, f) => s + f.heads)} HD',
+      scopeLabel: '${updatedFarms.length} Fincas · ${formatHeadsCount(totalCount)}',
       marketQuote: marketQuote,
       syncLabel: 'Simulación: Lote ${newLot.lotName} creado',
       farms: updatedFarms,
@@ -615,7 +650,7 @@ class OwnerExecutiveConstants {
       standingPricePerKg: 8450,
       carcassPricePerKg: 16900,
       dailyChangePercent: 1.4,
-      marketSource: 'Banca Ganadera / Referencia Nacional',
+      marketSource: 'Referencia Ganadera Colombia (COP)',
       updatedAtLabel: 'Hoy · 08:00',
     );
 
@@ -719,33 +754,34 @@ class OwnerExecutiveConstants {
 
     const initialAlerts = [
       FinancialAlertItem(
-        title: 'Mayor concentración de ganado · Hacienda La Primavera',
+        title: 'Mayor inventario · Hacienda La Primavera',
         detail:
-            'Concentra 1.420 cabezas y costo operativo diario de \$6.45 M/d.',
-        badge: 'Mayor HD',
+            '1.420 cabezas activas y costo diario estimado de ${formatCopCurrency(6450000)}/día.',
+        badge: 'Mayor inventario',
         tone: MetricTone.profit,
       ),
       FinancialAlertItem(
-        title: 'Menor inventario activo · Finca Santa Elena',
+        title: 'Menor inventario · Finca Santa Elena',
         detail:
-            '410 cabezas activas; margen presionado por CKG de \$6.980/kg.',
-        badge: 'Menor HD',
+            '410 cabezas activas; margen presionado por costo de ${formatCopCurrency(6980)}/kg.',
+        badge: 'Menor inventario',
         tone: MetricTone.warning,
       ),
       FinancialAlertItem(
-        title: 'Banca de carne al día · Pie \$8.450/kg',
+        title: 'Referencia de carne al día · Pie ${formatCopCurrency(8450)}/kg',
         detail:
-            'Canal de referencia en \$16.900/kg con variación diaria de +1,4%.',
+            'Canal de referencia en ${formatCopCurrency(16900)}/kg con variación diaria de +1,4%.',
         badge: '+1,4% Día',
         tone: MetricTone.profit,
       ),
     ];
 
+    final totalCount = initialFarms.fold(0, (s, f) => s + f.heads);
+
     return OwnerDashboardSnapshot(
-      scopeLabel:
-          '${initialFarms.length} Fincas · ${initialFarms.fold(0, (s, f) => s + f.heads)} HD',
+      scopeLabel: '${initialFarms.length} Fincas · ${formatHeadsCount(totalCount)}',
       marketQuote: quote,
-      syncLabel: 'Constantes activas · Hoy 08:00',
+      syncLabel: 'Valores de referencia activos · Hoy 08:00',
       farms: initialFarms,
       lots: initialLots,
       alerts: initialAlerts,
