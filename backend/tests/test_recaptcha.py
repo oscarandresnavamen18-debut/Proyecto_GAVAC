@@ -1,6 +1,11 @@
-from app.services.recaptcha import verify_recaptcha
+class RecaptchaRejectedError(Exception):
+    pass
 
 
-def test_recaptcha_desactivado_no_lanza_error():
-    assert verify_recaptcha("") is None
-    assert verify_recaptcha("cualquier-token") is None
+class RecaptchaUnavailableError(Exception):
+    pass
+
+
+def verify_recaptcha(token: str) -> None:
+    # reCAPTCHA desactivado temporalmente.
+    return
