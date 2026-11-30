@@ -29,6 +29,7 @@ class _SanidadScreenState extends State<SanidadScreen> {
   static const Color cardColor = Color(0xFFFFFFFF);
   static const Color borderColor = Color(0xFFF1F5F9);
   static const Color textMuted = Color(0xFF64748B);
+  static const Color inputTextColor = Color(0xFF1E293B);
 
   List<AnimalOption> _animals = [];
   List<HealthRecord> _records = [];
@@ -92,6 +93,14 @@ class _SanidadScreenState extends State<SanidadScreen> {
       }
     }
     return latest.values.toList();
+  }
+
+  TextStyle _fieldTextStyle() {
+    return GoogleFonts.plusJakartaSans(
+      color: inputTextColor,
+      fontSize: 14,
+      fontWeight: FontWeight.w500,
+    );
   }
 
   @override
@@ -632,12 +641,16 @@ class _SanidadScreenState extends State<SanidadScreen> {
                         initialValue: animalId,
                         isExpanded: true,
                         dropdownColor: Colors.white,
+                        style: _fieldTextStyle(),
                         decoration: _formDecoration('Animal / Chapeta *'),
                         items: [
                           for (final animal in _animals)
                             DropdownMenuItem(
                               value: animal.id,
-                              child: Text(animal.label),
+                              child: Text(
+                                animal.label,
+                                style: _fieldTextStyle(),
+                              ),
                             ),
                         ],
                         onChanged: (value) {
@@ -649,6 +662,7 @@ class _SanidadScreenState extends State<SanidadScreen> {
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: diagnosisController,
+                        style: _fieldTextStyle(),
                         decoration:
                             _formDecoration(
                               vaccine ? 'Nombre de Vacuna *' : 'Diagnóstico *',
@@ -665,6 +679,7 @@ class _SanidadScreenState extends State<SanidadScreen> {
                         const SizedBox(height: 16),
                         TextFormField(
                           controller: treatmentController,
+                          style: _fieldTextStyle(),
                           decoration: _formDecoration('Medicamento *')
                               .copyWith(hintText: 'Ej. Antibiótico / Purgante'),
                           validator: (v) => v == null || v.trim().isEmpty
@@ -678,6 +693,7 @@ class _SanidadScreenState extends State<SanidadScreen> {
                           Expanded(
                             child: TextFormField(
                               controller: doseController,
+                              style: _fieldTextStyle(),
                               decoration:
                                   _formDecoration(
                                     vaccine ? 'Dosis (ml) *' : 'Dosis *',
@@ -695,6 +711,7 @@ class _SanidadScreenState extends State<SanidadScreen> {
                           Expanded(
                             child: TextFormField(
                               controller: vetController,
+                              style: _fieldTextStyle(),
                               decoration: _formDecoration('Veterinario')
                                   .copyWith(hintText: 'Por defecto: tu nombre'),
                             ),
@@ -709,6 +726,7 @@ class _SanidadScreenState extends State<SanidadScreen> {
                               label: 'Fecha de aplicación *',
                               value: appliedAt,
                               decoration: _formDecoration,
+                              textStyle: _fieldTextStyle(),
                               onTap: () => pickDate(next: false),
                             ),
                           ),
@@ -720,6 +738,7 @@ class _SanidadScreenState extends State<SanidadScreen> {
                                   : 'Fin del seguimiento',
                               value: nextAt,
                               decoration: _formDecoration,
+                              textStyle: _fieldTextStyle(),
                               onTap: () => pickDate(next: true),
                             ),
                           ),
@@ -802,12 +821,14 @@ class _DateField extends StatelessWidget {
     required this.label,
     required this.value,
     required this.decoration,
+    required this.textStyle,
     required this.onTap,
   });
 
   final String label;
   final DateTime? value;
   final InputDecoration Function(String) decoration;
+  final TextStyle textStyle;
   final VoidCallback onTap;
 
   @override
@@ -819,7 +840,10 @@ class _DateField extends StatelessWidget {
         decoration: decoration(label).copyWith(
           suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
         ),
-        child: Text(value == null ? 'Sin fecha' : formatDate(value)),
+        child: Text(
+          value == null ? 'Sin fecha' : formatDate(value),
+          style: textStyle,
+        ),
       ),
     );
   }
