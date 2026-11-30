@@ -21,25 +21,15 @@ class OwnerCommandCenterPage extends StatefulWidget {
 class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
   HorizonWindow _horizon = HorizonWindow.d90;
   String? _selectedFarmName;
-  LotEfficiencyRow? _selectedLot;
   late OwnerDashboardSnapshot _snapshot;
 
   String? _saleFarmId;
   int _saleHeads = 35;
 
-  String? _moveFromFarmId;
-  String? _moveToFarmId;
-  int _moveHeads = 40;
 
-  String? _newLotFarmId;
-  CattleCategory _newLotCategory = CattleCategory.engorde;
-  int _newLotHeads = 90;
-  double _newLotWeightKg = 370;
-  int _newLotCkg = 6100;
 
   late TextEditingController _standingPriceController;
   late TextEditingController _carcassPriceController;
-  late TextEditingController _lotNameController;
 
   @override
   void initState() {
@@ -55,7 +45,6 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
     _carcassPriceController = TextEditingController(
       text: '${_snapshot.marketQuote.carcassPricePerKg}',
     );
-    _lotNameController = TextEditingController(text: 'Ceba Rápida D1');
   }
 
   @override
@@ -73,18 +62,12 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
   void _syncDefaultSelectors() {
     if (_snapshot.farms.isEmpty) return;
     _saleFarmId ??= _snapshot.farms.first.id;
-    _moveFromFarmId ??= _snapshot.farms.first.id;
-    _moveToFarmId ??= _snapshot.farms.length > 1
-        ? _snapshot.farms[1].id
-        : _snapshot.farms.first.id;
-    _newLotFarmId ??= _snapshot.farms.first.id;
   }
 
   @override
   void dispose() {
     _standingPriceController.dispose();
     _carcassPriceController.dispose();
-    _lotNameController.dispose();
     super.dispose();
   }
 
@@ -111,13 +94,7 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
       }
       _snapshot = fresh;
       _selectedFarmName = null;
-      _selectedLot = null;
       _saleFarmId = _snapshot.farms.first.id;
-      _moveFromFarmId = _snapshot.farms.first.id;
-      _moveToFarmId = _snapshot.farms.length > 1
-          ? _snapshot.farms[1].id
-          : _snapshot.farms.first.id;
-      _newLotFarmId = _snapshot.farms.first.id;
       _standingPriceController.text = '${_snapshot.marketQuote.standingPricePerKg}';
       _carcassPriceController.text = '${_snapshot.marketQuote.carcassPricePerKg}';
     });
@@ -154,33 +131,7 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
     });
   }
 
-  void _applyTransferSimulation() {
-    final fromId = _moveFromFarmId;
-    final toId = _moveToFarmId;
-    if (fromId == null || toId == null || fromId == toId) return;
-    setState(() {
-      _snapshot = _snapshot.simulateCattleTransfer(
-        fromFarmId: fromId,
-        toFarmId: toId,
-        headsMoved: _moveHeads,
-      );
-    });
-  }
 
-  void _applyNewLotSimulation() {
-    final farmId = _newLotFarmId;
-    if (farmId == null) return;
-    setState(() {
-      _snapshot = _snapshot.simulateCreateLot(
-        farmId: farmId,
-        lotName: _lotNameController.text,
-        category: _newLotCategory,
-        heads: _newLotHeads,
-        avgWeightKg: _newLotWeightKg,
-        ckgPerKg: _newLotCkg,
-      );
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -236,10 +187,6 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
                       _buildAlertsCard(),
                     ],
                   ),
-            if (_selectedLot != null) ...[
-              const SizedBox(height: 16),
-              _buildLotDetailPanel(_selectedLot!),
-            ],
           ],
         );
       },
@@ -1007,147 +954,7 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
       ],
     );
 
-    final moveBlock = _simulationBox(
-      title: 'Simular Movimiento entre Fincas',
-      subtitle: 'Traslada ganado y reasigna costo diario entre fincas',
-      actionLabel: 'Mover Ganado',
-      onAction: _applyTransferSimulation,
-      children: [
-        DropdownButtonFormField<String>(
-          initialValue: _moveFromFarmId,
-          decoration: const InputDecoration(
-            labelText: 'Finca origen',
-            isDense: true,
-            border: OutlineInputBorder(),
-          ),
-          items: farms
-              .map(
-                (f) => DropdownMenuItem(
-                  value: f.id,
-                  child: Text('${f.name} (${f.heads} hd)', overflow: TextOverflow.ellipsis),
-                ),
-              )
-              .toList(),
-          onChanged: (v) => setState(() => _moveFromFarmId = v),
-        ),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          initialValue: _moveToFarmId,
-          decoration: const InputDecoration(
-            labelText: 'Finca destino',
-            isDense: true,
-            border: OutlineInputBorder(),
-          ),
-          items: farms
-              .map(
-                (f) => DropdownMenuItem(
-                  value: f.id,
-                  child: Text('${f.name} (${f.heads} hd)', overflow: TextOverflow.ellipsis),
-                ),
-              )
-              .toList(),
-          onChanged: (v) => setState(() => _moveToFarmId = v),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Text('Traslado: $_moveHeads hd', style: _font(size: 12, weight: FontWeight.w700)),
-            Expanded(
-              child: Slider(
-                value: _moveHeads.toDouble().clamp(5, 250),
-                min: 5,
-                max: 250,
-                divisions: 49,
-                activeColor: OwnerExecutiveTokens.brandPrimary,
-                onChanged: (val) => setState(() => _moveHeads = val.round()),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
 
-    final newLotBlock = _simulationBox(
-      title: 'Simular Creación de Lote',
-      subtitle: 'Agrega un lote nuevo y actualiza inventario y costo diario',
-      actionLabel: 'Crear Lote',
-      onAction: _applyNewLotSimulation,
-      children: [
-        DropdownButtonFormField<String>(
-          initialValue: _newLotFarmId,
-          decoration: const InputDecoration(
-            labelText: 'Finca',
-            isDense: true,
-            border: OutlineInputBorder(),
-          ),
-          items: farms
-              .map(
-                (f) => DropdownMenuItem(
-                  value: f.id,
-                  child: Text(f.name, overflow: TextOverflow.ellipsis),
-                ),
-              )
-              .toList(),
-          onChanged: (v) => setState(() => _newLotFarmId = v),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _lotNameController,
-                decoration: const InputDecoration(
-                  labelText: 'Nombre del lote',
-                  isDense: true,
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: DropdownButtonFormField<CattleCategory>(
-                initialValue: _newLotCategory,
-                decoration: const InputDecoration(
-                  labelText: 'Categoría',
-                  isDense: true,
-                  border: OutlineInputBorder(),
-                ),
-                items: CattleCategory.values
-                    .map(
-                      (c) => DropdownMenuItem(
-                        value: c,
-                        child: Text(c.name.toUpperCase()),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setState(() => _newLotCategory = v);
-                },
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Text('Lote: $_newLotHeads hd · ${_newLotWeightKg.round()} kg · CKG \$$_newLotCkg',
-                style: _font(size: 11.5, weight: FontWeight.w700)),
-          ],
-        ),
-        Slider(
-          value: _newLotHeads.toDouble().clamp(20, 400),
-          min: 20,
-          max: 400,
-          divisions: 38,
-          activeColor: OwnerExecutiveTokens.brandPrimary,
-          onChanged: (val) => setState(() {
-            _newLotHeads = val.round();
-            _newLotWeightKg = 310 + ((_newLotHeads % 120) * 1.1);
-            _newLotCkg = 5850 + ((_newLotHeads % 10) * 110);
-          }),
-        ),
-      ],
-    );
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -1165,7 +972,7 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Prueba ventas, movimientos entre fincas o creación de lotes y observa cómo cambian las métricas y el inventario.',
+            'Evalúa escenarios de venta de ganado y observa el impacto consolidado en caja e inventario.',
             style: _font(
               size: 12,
               weight: FontWeight.w500,
@@ -1173,26 +980,7 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
             ),
           ),
           const SizedBox(height: 14),
-          isWide
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: saleBlock),
-                    const SizedBox(width: 14),
-                    Expanded(child: moveBlock),
-                    const SizedBox(width: 14),
-                    Expanded(child: newLotBlock),
-                  ],
-                )
-              : Column(
-                  children: [
-                    saleBlock,
-                    const SizedBox(height: 12),
-                    moveBlock,
-                    const SizedBox(height: 12),
-                    newLotBlock,
-                  ],
-                ),
+          saleBlock,
         ],
       ),
     );
@@ -1274,14 +1062,12 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
           ),
           const SizedBox(height: 12),
           ...visibleLots.map((lot) {
-            final isSelected = _selectedLot?.id == lot.id;
             final margin = lot.marginPerKg(refPrice);
             final color = OwnerExecutiveTokens.toneColor(lot.tone);
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: InkWell(
                 borderRadius: BorderRadius.circular(10),
-                onTap: () => setState(() => _selectedLot = lot),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -1291,9 +1077,7 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
                     color: OwnerExecutiveTokens.bgElevated,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: isSelected
-                          ? OwnerExecutiveTokens.brandPrimary
-                          : OwnerExecutiveTokens.borderSubtle,
+                      color: OwnerExecutiveTokens.borderSubtle,
                     ),
                   ),
                   child: Row(
@@ -1398,66 +1182,6 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
     );
   }
 
-  Widget _buildLotDetailPanel(LotEfficiencyRow lot) {
-    final refPrice = _snapshot.marketQuote.standingPricePerKg;
-    final valueM = lot.estimatedValueMillions(refPrice);
-    final plus300M = lot.sensitivityMillions(300);
-    final minus300M = lot.sensitivityMillions(-300);
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: OwnerExecutiveTokens.bgSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: OwnerExecutiveTokens.brandPrimary),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '${lot.lotName} · ${lot.farmName} (${lot.categoryLabel}) · Meta ${lot.targetWeightKg.toStringAsFixed(0)} kg',
-                style: _font(size: 13, weight: FontWeight.w700),
-              ),
-              TextButton(
-                onPressed: () => setState(() => _selectedLot = null),
-                child: const Text('Cerrar'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 20,
-            runSpacing: 6,
-            children: [
-              Text(
-                'Valor en pie est.: \$${valueM.toStringAsFixed(1)} M',
-                style: _font(
-                  size: 12,
-                  weight: FontWeight.w700,
-                  color: OwnerExecutiveTokens.profit,
-                ),
-              ),
-              Text(
-                'Sensibilidad +\$300/kg: +\$${plus300M.toStringAsFixed(1)} M',
-                style: _font(size: 12, weight: FontWeight.w600),
-              ),
-              Text(
-                'Sensibilidad -\$300/kg: \$${minus300M.toStringAsFixed(1)} M',
-                style: _font(
-                  size: 12,
-                  weight: FontWeight.w600,
-                  color: OwnerExecutiveTokens.warning,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _CattleRingPainter extends CustomPainter {

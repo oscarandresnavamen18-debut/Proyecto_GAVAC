@@ -1,6 +1,9 @@
-﻿import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:google_fonts/google_fonts.dart';
 
+import '../../../animales/presentation/screens/animales_screen.dart';
+import '../../../animales/presentation/screens/potreros_screen.dart';
+import '../../../insumos/presentation/screens/inventario_screen.dart';
 import '../../../owner_dashboard/owner_command_center_page.dart';
 import '../../data/models/dueno_models.dart';
 import '../../data/services/dueno_api_service.dart';
@@ -42,6 +45,8 @@ class _DuenoScreenState extends State<DuenoScreen> {
   static const Color borderColor = Color(0xFFE2E8F0);
   static const Color textMuted = Color(0xFF475569);
 
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
   int _selectedMainMode = 0;
   int _selectedAdminSubTab = 0;
   Widget? _activeModal;
@@ -65,6 +70,17 @@ class _DuenoScreenState extends State<DuenoScreen> {
     setState(() {
       _activeModal = null;
     });
+  }
+
+  void _openDrawer() {
+    _scaffoldKey.currentState?.openDrawer();
+  }
+
+  void _navigateFromDrawer(Widget destination) {
+    Navigator.of(context).pop();
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => destination));
   }
 
   Future<void> _loadAllData() async {
@@ -95,7 +111,9 @@ class _DuenoScreenState extends State<DuenoScreen> {
         child: Stack(
           children: [
             Scaffold(
+              key: _scaffoldKey,
               backgroundColor: backgroundColor,
+              drawer: _buildOwnerDrawer(),
               body: SafeArea(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(
@@ -146,6 +164,108 @@ class _DuenoScreenState extends State<DuenoScreen> {
     );
   }
 
+  Widget _buildOwnerDrawer() {
+    return Drawer(
+      backgroundColor: cardColor,
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              color: primaryColor,
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Operación en Campo',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Registro de ganado/lotes, potreros e inventario disponible cuando lo requieras.',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white.withValues(alpha: 0.88),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.pets_outlined, color: primaryColor),
+              title: Text(
+                'Ganado y Lotes',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: primaryColor,
+                ),
+              ),
+              subtitle: Text(
+                'Registro y consulta de animales y lotes',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12,
+                  color: textMuted,
+                ),
+              ),
+              onTap: () => _navigateFromDrawer(const AnimalesScreen()),
+            ),
+            const Divider(color: borderColor, height: 1),
+            ListTile(
+              leading: const Icon(Icons.grass_outlined, color: primaryColor),
+              title: Text(
+                'Potreros y Movimientos',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: primaryColor,
+                ),
+              ),
+              subtitle: Text(
+                'Control de potreros y traslados',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12,
+                  color: textMuted,
+                ),
+              ),
+              onTap: () => _navigateFromDrawer(const PotrerosScreen()),
+            ),
+            const Divider(color: borderColor, height: 1),
+            ListTile(
+              leading: const Icon(
+                Icons.inventory_2_outlined,
+                color: primaryColor,
+              ),
+              title: Text(
+                'Inventario e Insumos',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: primaryColor,
+                ),
+              ),
+              subtitle: Text(
+                'Existencias y control de insumos',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12,
+                  color: textMuted,
+                ),
+              ),
+              onTap: () => _navigateFromDrawer(const InventarioScreen()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildHeader() {
     return Container(
       width: double.infinity,
@@ -173,6 +293,19 @@ class _DuenoScreenState extends State<DuenoScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 20),
         child: Row(
           children: [
+            IconButton(
+              onPressed: _openDrawer,
+              tooltip: 'Menú de operación e inventario',
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.white.withValues(alpha: 0.2),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              icon: const Icon(Icons.menu_rounded, size: 24),
+            ),
+            const SizedBox(width: 12),
             Container(
               padding: const EdgeInsets.all(13),
               decoration: BoxDecoration(
