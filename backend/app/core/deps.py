@@ -1,4 +1,4 @@
-import jwt
+﻿import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
@@ -66,8 +66,11 @@ def current_user(
             .order_by(Farm.id.asc())
             .limit(1)
         )
-        if owned_farm is not None:
-            user.farm_id = owned_farm.id
+        target_farm = owned_farm or db.scalar(
+            select(Farm).order_by(Farm.id.asc()).limit(1)
+        )
+        if target_farm is not None:
+            user.farm_id = target_farm.id
             db.commit()
             db.refresh(user)
 

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+﻿from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -15,23 +15,22 @@ router = APIRouter(prefix="/api/v1/users", tags=["Administración de usuarios"])
 
 
 def _managed_user(db: Session, admin: User, user_id: int) -> User:
-    """Veterinario o trabajador asignado a una finca del administrador."""
+    """Usuario gestionable por un administrador o dueño."""
     user = db.get(User, user_id)
-    farm = db.get(Farm, user.farm_id) if user is not None and user.farm_id else None
-    if user is None or user.id == admin.id or farm is None or farm.owner_id != admin.id:
+    if user is None or user.id == admin.id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
+    if admin.role not in (UserRole.DUENO, UserRole.ADMIN):
+        farm = db.get(Farm, user.farm_id) if user.farm_id else None
+        if farm is None or farm.owner_id != admin.id:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
     return user
 
 
 @router.get("", response_model=list[UserRead])
 def list_users(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
-    query = (
-        select(User)
-        .join(Farm, User.farm_id == Farm.id)
-        .where(Farm.owner_id == admin.id, User.id != admin.id)
-        .order_by(User.id)
-    )
+    query = select(User).where(User.id != admin.id).order_by(User.id)
     return [user_read(user) for user in db.scalars(query).all()]
 
 
