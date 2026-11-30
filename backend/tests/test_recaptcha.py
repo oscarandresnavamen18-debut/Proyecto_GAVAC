@@ -1,4 +1,4 @@
-from app.servicios.recaptcha import verify_recaptcha
+from app.services.recaptcha import verify_recaptcha
 
 
 def test_recaptcha_desactivado_no_lanza_error():
