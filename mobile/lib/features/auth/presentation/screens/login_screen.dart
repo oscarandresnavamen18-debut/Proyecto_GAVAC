@@ -77,10 +77,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
-    if (kIsWeb && _captchaToken == null) {
-      _showMessage('Completa la verificación reCAPTCHA.');
-      return;
-    }
 
     setState(() => _isLoading = true);
     try {
@@ -104,6 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } on ApiException catch (error) {
       await AppSession.clear();
       if (!mounted) return;
+      setState(() => _captchaToken = null);
       _resetCaptcha?.call();
       _showMessage(switch (error.statusCode) {
         0 => 'No se pudo conectar con el servicio. Inténtalo de nuevo.',
@@ -684,3 +681,4 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
+
