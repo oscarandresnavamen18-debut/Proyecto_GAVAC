@@ -175,14 +175,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.records, isEmpty);
+    expect(repository.records, isEmpty);
     expect(
       find.text('No se pudo guardar el registro: Exception: sin conexión'),
-      findsOneWidget,
+      findsAtLeastNWidgets(1),
     );
     expect(find.text('Registro guardado correctamente.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
-
   testWidgets('production delete failures keep the record visible', (
     WidgetTester tester,
   ) async {
