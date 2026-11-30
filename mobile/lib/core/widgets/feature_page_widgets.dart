@@ -19,6 +19,10 @@ class FeatureMetricLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (cards.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
     if (isCompact) {
       return Column(
         children: [
@@ -121,6 +125,8 @@ class FeatureKpiCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: GoogleFonts.plusJakartaSans(
               fontSize: 32,
               fontWeight: FontWeight.w900,
@@ -130,6 +136,8 @@ class FeatureKpiCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             subtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: GoogleFonts.plusJakartaSans(
               fontSize: 12,
               fontWeight: FontWeight.w500,
@@ -158,6 +166,8 @@ class FeaturePageBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const bannerOverlayDark = Color(0xFF1A3A32);
+
     return Container(
       width: double.infinity,
       height: isCompact ? 220 : 180,
@@ -166,7 +176,9 @@ class FeaturePageBanner extends StatelessWidget {
         image: DecorationImage(
           image: const AssetImage('assets/imagenes/imagenganado.png'),
           fit: BoxFit.cover,
-          onError: (exception, stackTrace) {},
+          onError: (Object exception, StackTrace? stackTrace) {
+            debugPrint('Error cargando banner asset: $exception');
+          },
         ),
       ),
       child: Container(
@@ -176,8 +188,8 @@ class FeaturePageBanner extends StatelessWidget {
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
             colors: [
-              const Color(0xFF1A3A32).withValues(alpha: 0.95),
-              const Color(0xFF1A3A32).withValues(alpha: 0.65),
+              bannerOverlayDark.withValues(alpha: 0.95),
+              bannerOverlayDark.withValues(alpha: 0.65),
               Colors.transparent,
             ],
           ),
@@ -268,6 +280,8 @@ class FeaturePageHeader extends StatelessWidget {
             children: [
               Text(
                 title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.plusJakartaSans(
                   color: GavacColors.primary,
                   fontSize: isCompact ? 22 : 28,
@@ -278,6 +292,8 @@ class FeaturePageHeader extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 subtitle,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.plusJakartaSans(
                   color: GavacColors.textSecondary,
                   fontSize: 14,
@@ -310,13 +326,15 @@ class FeatureMetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const cardBorderColor = Color(0xFFE7ECE9);
+
     return Container(
       constraints: const BoxConstraints(minHeight: 116),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE7ECE9)),
+        border: Border.all(color: cardBorderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -327,6 +345,7 @@ class FeatureMetricCard extends StatelessWidget {
               Flexible(
                 child: Text(
                   value,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.plusJakartaSans(
                     color: GavacColors.primary,
@@ -379,19 +398,24 @@ class FeaturePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const panelBorderColor = Color(0xFFE7ECE9);
+    final isCompact = MediaQuery.sizeOf(context).width < 600;
+
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? 18 : 24),
+      padding: EdgeInsets.all(isCompact ? 18 : 24),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE7ECE9)),
+        border: Border.all(color: panelBorderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: GoogleFonts.plusJakartaSans(
               color: GavacColors.primary,
               fontSize: 18,
@@ -401,6 +425,8 @@ class FeaturePanel extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             subtitle,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
             style: GoogleFonts.plusJakartaSans(
               color: GavacColors.textSecondary,
               fontSize: 13,
