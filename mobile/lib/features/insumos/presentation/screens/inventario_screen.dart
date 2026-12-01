@@ -1,8 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/network/api_client.dart';
+import '../../../../core/session/app_session.dart';
 import '../../../../core/theme/gavac_colors.dart';
 import '../../../../core/widgets/feature_page_widgets.dart';
 import '../../data/services/inventory_api_service.dart';
@@ -29,6 +30,8 @@ class _InventarioScreenState extends State<InventarioScreen> {
   final _nameController = TextEditingController();
   final _quantityController = TextEditingController();
   List<InventoryItem> _items = [];
+  int _pendingCount = 0;
+  bool _isSyncing = false;
   bool _isLoading = true;
   bool _isSaving = false;
   String? _error;
@@ -52,10 +55,14 @@ class _InventarioScreenState extends State<InventarioScreen> {
       _error = null;
     });
     try {
-      final items = await widget.repository.listItems();
+      final results = await Future.wait([
+        widget.repository.listItems(),
+        widget.repository.pendingQueueCount(),
+      ]);
       if (!mounted) return;
       setState(() {
-        _items = items;
+        _items = results[0] as List<InventoryItem>;
+        _pendingCount = results[1] as int;
         _isLoading = false;
       });
     } on ApiException catch (error) {
@@ -64,6 +71,30 @@ class _InventarioScreenState extends State<InventarioScreen> {
       _setLoadError(error.message);
     } on Exception catch (error) {
       _setLoadError('No se pudo cargar el inventario: $error');
+    }
+  }
+
+  Future<void> _syncNow() async {
+    if (_isSyncing) return;
+    setState(() => _isSyncing = true);
+    try {
+      final summary = await widget.repository.syncPending();
+      if (!mounted) return;
+      setState(() => _isSyncing = false);
+      if (summary.stoppedOffline) {
+        _showMessage(
+          'Sin conexion. Pendientes sincronizados en este lote: ${summary.syncedCount}.',
+        );
+      } else {
+        _showMessage(
+          'Sincronizacion finalizada: ${summary.syncedCount} enviados, ${summary.failedCount} con error.',
+        );
+      }
+      await _loadItems();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isSyncing = false);
+      _showMessage('Error al sincronizar: $error');
     }
   }
 
@@ -175,16 +206,23 @@ class _InventarioScreenState extends State<InventarioScreen> {
     if (draft == null || !mounted) return;
     setState(() => _isSaving = true);
     try {
-      final item = await widget.repository.createItem(
+      final result = await widget.repository.createItem(
         draft.name,
         draft.quantity,
       );
+      final pending = await widget.repository.pendingQueueCount();
       if (!mounted) return;
       setState(() {
-        _items.insert(0, item);
+        final alreadyPresent = _items.any((item) => item.id == result.item.id);
+        _items = alreadyPresent ? List<InventoryItem>.of(_items) : [result.item, ..._items];
+        _pendingCount = pending;
         _isSaving = false;
       });
-      _showMessage('Insumo guardado correctamente.');
+      _showMessage(
+        result.queuedOffline
+            ? 'Insumo guardado sin conexion; quedara pendiente de sincronizar.'
+            : 'Insumo guardado correctamente.',
+      );
     } on ApiException catch (error) {
       _finishSaveWithError(error.message);
     } on FormatException catch (error) {
@@ -216,10 +254,18 @@ class _InventarioScreenState extends State<InventarioScreen> {
     if (confirmed != true || !mounted) return;
 
     try {
-      await widget.repository.deactivateItem(item.id);
+      final result = await widget.repository.deactivateItem(item.id);
+      final pending = await widget.repository.pendingQueueCount();
       if (!mounted) return;
-      setState(() => _items.removeWhere((current) => current.id == item.id));
-      _showMessage('Insumo retirado del inventario activo.');
+      setState(() {
+        _items = _items.where((current) => current.id != item.id).toList();
+        _pendingCount = pending;
+      });
+      _showMessage(
+        result.queuedOffline
+            ? 'Retiro guardado en cola para sincronizar.'
+            : 'Insumo retirado del inventario activo.',
+      );
     } on ApiException catch (error) {
       _showMessage(error.message);
     } on Exception catch (error) {
@@ -256,6 +302,10 @@ class _InventarioScreenState extends State<InventarioScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildHeader(),
+                  if (AppSession.isOfflineSession || _pendingCount > 0) ...[
+                    const SizedBox(height: 16),
+                    _buildSyncBanner(),
+                  ],
                   const SizedBox(height: 28),
                   _buildMetrics(),
                   const SizedBox(height: 28),
@@ -328,6 +378,58 @@ class _InventarioScreenState extends State<InventarioScreen> {
     );
   }
 
+  Widget _buildSyncBanner() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFFDE68A)),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.cloud_off_outlined,
+                color: Color(0xFFB45309),
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Text(
+                AppSession.isOfflineSession
+                    ? 'Modo sin conexion activo · Pendientes en cola: $_pendingCount'
+                    : 'Pendientes por sincronizar en Inventario: $_pendingCount',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF92400E),
+                ),
+              ),
+            ],
+          ),
+          TextButton.icon(
+            onPressed: _isSyncing ? null : _syncNow,
+            icon: _isSyncing
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.sync, size: 16),
+            label: Text(_isSyncing ? 'Sincronizando...' : 'Sincronizar ahora'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildHeader() {
     return Container(
       width: double.infinity,
@@ -374,7 +476,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Módulo de Inventario',
+                    'Modulo de Inventario',
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
@@ -413,9 +515,9 @@ class _InventarioScreenState extends State<InventarioScreen> {
         iconColor: const Color(0xFF2563EB),
       ),
       _buildKpiCard(
-        title: 'Stock Óptimo',
+        title: 'Stock Optimo',
         value: _isLoading ? '0' : '$optimalStockCount',
-        subtitle: 'Stock Óptimo',
+        subtitle: 'Stock Optimo',
         icon: Icons.check_circle_outline_rounded,
         iconBgColor: const Color(0xFFECFDF5),
         iconColor: const Color(0xFF059669),
@@ -509,7 +611,9 @@ class _InventoryItemTile extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _StockBadge(isLowStock: isLowStock),
+            item.isPendingSync
+                ? const _PendingSyncBadge()
+                : _StockBadge(isLowStock: isLowStock),
             IconButton(
               tooltip: 'Retirar insumo',
               onPressed: onDelete,
@@ -519,6 +623,29 @@ class _InventoryItemTile extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PendingSyncBadge extends StatelessWidget {
+  const _PendingSyncBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: const Text(
+        'Pendiente sync',
+        style: TextStyle(
+          color: Color(0xFFB45309),
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -572,7 +699,7 @@ class _InventoryEmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Inventario vacío',
+            'Inventario vacio',
             style: GoogleFonts.plusJakartaSans(
               color: GavacColors.textPrimary,
               fontWeight: FontWeight.w700,

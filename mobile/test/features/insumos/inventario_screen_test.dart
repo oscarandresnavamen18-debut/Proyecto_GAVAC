@@ -1,33 +1,57 @@
+import 'package:gestion_ganadera/core/sync/sync_engine.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gestion_ganadera/features/insumos/data/services/inventory_api_service.dart';
 import 'package:gestion_ganadera/features/insumos/presentation/screens/inventario_screen.dart';
 
 class _FakeInventoryRepository implements InventoryRepository {
-  final List<InventoryItem> items = [];
-  int _nextId = 1;
+  _FakeInventoryRepository({
+    List<InventoryItem> items = const [],
+  }) : _items = List<InventoryItem>.of(items);
+
+  final List<InventoryItem> _items;
+  List<InventoryItem> get items => _items;
+  final List<Map<String, dynamic>> created = [];
+  final List<int> deactivated = [];
+  Object? loadFailure;
 
   @override
-  Future<List<InventoryItem>> listItems() async => List.of(items);
+  Future<List<InventoryItem>> listItems() async {
+    if (loadFailure != null) throw loadFailure!;
+    return _items;
+  }
 
   @override
-  Future<InventoryItem> createItem(String name, double quantity) async {
-    final item = InventoryItem(
-      id: _nextId++,
+  Future<InventoryCreateResult> createItem(String name, double quantity) async {
+    created.add({'name': name, 'quantity': quantity});
+    final createdItem = InventoryItem(
+      id: 99,
       name: name,
       category: 'GENERAL',
       unit: 'unidades',
       quantity: quantity,
-      minimumQuantity: 0,
+      minimumQuantity: 5,
     );
-    items.insert(0, item);
-    return item;
+    _items.insert(0, createdItem);
+    return InventoryCreateResult(item: createdItem, queuedOffline: false);
   }
 
   @override
-  Future<void> deactivateItem(int id) async {
-    items.removeWhere((item) => item.id == id);
+  Future<InventoryDeleteResult> deactivateItem(int id) async {
+    deactivated.add(id);
+    _items.removeWhere((item) => item.id == id);
+    return const InventoryDeleteResult(queuedOffline: false);
   }
+
+  @override
+  Future<int> pendingQueueCount() async => 0;
+
+  @override
+  Future<SyncBatchSummary> syncPending() async => const SyncBatchSummary(
+        syncedCount: 0,
+        failedCount: 0,
+        stoppedOffline: false,
+      );
 }
 
 void main() {
