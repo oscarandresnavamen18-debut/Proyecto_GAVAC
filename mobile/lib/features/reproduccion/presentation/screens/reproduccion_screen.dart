@@ -1,12 +1,14 @@
-import 'package:google_fonts/google_fonts.dart';
-import '../../../../core/voice/voice_dictation_directory.dart';
-import '../../../../core/widgets/voice_dictation_button.dart';
+﻿import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/session/app_session.dart';
+import '../../../../core/theme/gavac_colors.dart';
 import '../../../../core/utils/date_format.dart';
+import '../../../../core/voice/voice_dictation_directory.dart';
 import '../../../../core/widgets/feature_page_widgets.dart';
+import '../../../../core/widgets/gavac_form_dialog.dart';
+import '../../../../core/widgets/voice_dictation_button.dart';
 import '../../data/services/breeding_api_service.dart';
 
 class ReproduccionScreen extends StatefulWidget {
@@ -22,12 +24,12 @@ class ReproduccionScreen extends StatefulWidget {
 }
 
 class _ReproduccionScreenState extends State<ReproduccionScreen> {
-  static const Color primaryColor = Color(0xFF1A3A32);
-  static const Color accentColor = Color(0xFF2E5A4D);
-  static const Color backgroundColor = Color(0xFFF7F9F7);
-  static const Color cardColor = Color(0xFFFFFFFF);
-  static const Color borderColor = Color(0xFFF1F5F9);
-  static const Color textMuted = Color(0xFF64748B);
+  static const Color primaryColor = GavacColors.primary;
+  static const Color accentColor = GavacColors.accent;
+  static const Color backgroundColor = GavacColors.background;
+  static const Color cardColor = GavacColors.surface;
+  static const Color borderColor = GavacColors.border;
+  static const Color textMuted = GavacColors.textSecondary;
 
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
@@ -346,8 +348,11 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
                 constraints: const BoxConstraints(maxWidth: 260),
                 child: TextField(
                   controller: _searchController,
-                  decoration: _formDecoration('Buscar por chapeta')
-                      .copyWith(prefixIcon: const Icon(Icons.search, size: 18)),
+                  style: gavacFieldTextStyle(),
+                  decoration: gavacFormDecoration(
+                    'Buscar por chapeta',
+                    prefixIcon: Icons.search,
+                  ),
                 ),
               ),
               ElevatedButton.icon(
@@ -649,171 +654,128 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
             }
           }
 
-          return AlertDialog(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            title: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(10),
+          return GavacFormDialog(
+            title: 'Registrar Evento Reproductivo',
+            icon: Icons.favorite_border,
+            iconBgColor: const Color(0xFFEFF6FF),
+            maxWidth: 520,
+            onClose: saving ? null : () => Navigator.pop(dialogContext),
+            content: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<int>(
+                    initialValue: animalId,
+                    isExpanded: true,
+                    dropdownColor: GavacFormDialogTokens.surface,
+                    style: gavacFieldTextStyle(),
+                    decoration: gavacFormDecoration('Hembra / Chapeta *'),
+                    items: [
+                      for (final animal in _females)
+                        DropdownMenuItem(
+                          value: animal.id,
+                          child: Text(
+                            animal.label,
+                            overflow: TextOverflow.ellipsis,
+                            style: gavacFieldTextStyle(),
+                          ),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        setDialogState(() => animalId = value);
+                      }
+                    },
                   ),
-                  child: const Icon(
-                    Icons.favorite_border,
-                    color: primaryColor,
-                    size: 20,
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    initialValue: eventType,
+                    isExpanded: true,
+                    dropdownColor: GavacFormDialogTokens.surface,
+                    style: gavacFieldTextStyle(),
+                    decoration: gavacFormDecoration('Tipo de Evento *'),
+                    items: [
+                      for (final entry in breedingEventLabels.entries)
+                        DropdownMenuItem(
+                          value: entry.key,
+                          child: Text(
+                            entry.value,
+                            overflow: TextOverflow.ellipsis,
+                            style: gavacFieldTextStyle(),
+                          ),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        setDialogState(() => eventType = value);
+                      }
+                    },
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Registrar Evento Reproductivo',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.w800,
-                      color: primaryColor,
-                      fontSize: 18,
+                  const SizedBox(height: 16),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: eventDate,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime.now(),
+                      );
+                      if (picked != null) {
+                        setDialogState(() => eventDate = picked);
+                      }
+                    },
+                    child: InputDecorator(
+                      decoration: gavacFormDecoration(
+                        'Fecha *',
+                        suffixIcon: const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 18,
+                          color: accentColor,
+                        ),
+                      ),
+                      child: Text(
+                        formatDate(eventDate),
+                        style: gavacFieldTextStyle(),
+                      ),
                     ),
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, size: 20),
-                  onPressed: saving ? null : () => Navigator.pop(dialogContext),
-                ),
-              ],
-            ),
-            content: SizedBox(
-              width: 520,
-              child: Form(
-                key: formKey,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      DropdownButtonFormField<int>(
-                        initialValue: animalId,
-                        isExpanded: true,
-                        dropdownColor: Colors.white,
-                        decoration: _formDecoration('Hembra / Chapeta *'),
-                        items: [
-                          for (final animal in _females)
-                            DropdownMenuItem(
-                              value: animal.id,
-                              child: Text(animal.label),
-                            ),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) {
-                            setDialogState(() => animalId = value);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      DropdownButtonFormField<String>(
-                        initialValue: eventType,
-                        isExpanded: true,
-                        dropdownColor: Colors.white,
-                        decoration: _formDecoration('Tipo de Evento *'),
-                        items: [
-                          for (final entry in breedingEventLabels.entries)
-                            DropdownMenuItem(
-                              value: entry.key,
-                              child: Text(entry.value),
-                            ),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) {
-                            setDialogState(() => eventType = value);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () async {
-                          final picked = await showDatePicker(
-                            context: context,
-                            initialDate: eventDate,
-                            firstDate: DateTime(2000),
-                            lastDate: DateTime.now(),
-                          );
-                          if (picked != null) {
-                            setDialogState(() => eventDate = picked);
-                          }
-                        },
-                        child: InputDecorator(
-                          decoration: _formDecoration('Fecha *').copyWith(
-                            suffixIcon: const Icon(
-                              Icons.calendar_today_outlined,
-                              size: 18,
-                              color: accentColor,
-                            ),
-                          ),
-                          child: Text(formatDate(eventDate)),
+                  if (eventType == 'PRENEZ')
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        'Parto estimado: ${formatDate(eventDate.add(const Duration(days: 283)))} (283 días de gestación).',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          color: textMuted,
                         ),
                       ),
-                      if (eventType == 'PRENEZ')
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            'Parto estimado: ${formatDate(eventDate.add(const Duration(days: 283)))} (283 días de gestación).',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 12,
-                              color: textMuted,
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 16),
-                      TextFormField(
+                    ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: detalleController,
+                    maxLines: 2,
+                    style: gavacFieldTextStyle(),
+                    decoration: gavacFormDecoration(
+                      'Detalle / Observaciones',
+                      hintText: 'Ej. Toro 102, pajilla Gyr',
+                      suffixIcon: VoiceDictationButton(
                         controller: detalleController,
-                        maxLines: 2,
-                        decoration: _formDecoration('Detalle / Observaciones')
-                            .copyWith(
-                              hintText: 'Ej. Toro 102, pajilla Gyr',
-                              suffixIcon: VoiceDictationButton(
-                                controller: detalleController,
-                                fieldContext: VoiceFieldContext.textoLibre,
-                              ),
-                            ),
+                        fieldContext: VoiceFieldContext.textoLibre,
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
-            actions: [
-              OutlinedButton.icon(
-                onPressed: saving ? null : () => Navigator.pop(dialogContext),
-                icon: const Icon(Icons.close, size: 16),
-                label: const Text('Cancelar'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: primaryColor,
-                  side: const BorderSide(color: primaryColor),
-                ),
-              ),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primaryColor,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: saving ? null : save,
-                icon: saving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.save_outlined, size: 16),
-                label: const Text('Guardar Evento'),
-              ),
-            ],
+            actions: gavacDialogActions(
+              context: dialogContext,
+              confirmLabel: 'Guardar Evento',
+              confirmIcon: Icons.save_outlined,
+              isLoading: saving,
+              onConfirm: save,
+            ),
           );
         },
       ),
@@ -978,36 +940,6 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  InputDecoration _formDecoration(String label) {
-    return InputDecoration(
-      labelText: label,
-      labelStyle: GoogleFonts.plusJakartaSans(
-        color: const Color(0xFF475569),
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-      ),
-      hintStyle: GoogleFonts.plusJakartaSans(
-        color: const Color(0xFF94A3B8),
-        fontSize: 13,
-      ),
-      filled: true,
-      fillColor: const Color(0xFFF8FAFC),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: borderColor),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: borderColor),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: primaryColor, width: 1.5),
       ),
     );
   }

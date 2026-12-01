@@ -1,11 +1,12 @@
-import 'package:material_ui/material_ui.dart';
-import '../../../../core/voice/voice_dictation_directory.dart';
-import '../../../../core/widgets/voice_dictation_button.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/session/app_session.dart';
 import '../../../../core/theme/gavac_colors.dart';
 import '../../../../core/utils/date_format.dart';
+import '../../../../core/voice/voice_dictation_directory.dart';
+import '../../../../core/widgets/gavac_form_dialog.dart';
+import '../../../../core/widgets/voice_dictation_button.dart';
 import '../../data/services/potreros_api_service.dart';
 
 /// Potreros de la finca, historial de movimientos y salidas de animales.
@@ -139,8 +140,11 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
     );
     final guardar = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(potrero == null ? 'Nuevo potrero' : 'Editar potrero'),
+      builder: (dialogContext) => GavacFormDialog(
+        title: potrero == null ? 'Nuevo potrero' : 'Editar potrero',
+        icon: Icons.grass_rounded,
+        iconBgColor: GavacColors.successBg,
+        maxWidth: 480,
         content: Form(
           key: formKey,
           child: Column(
@@ -148,30 +152,33 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
             children: [
               TextFormField(
                 controller: nombre,
-                decoration: InputDecoration(
-                  labelText: 'Nombre *',
+                style: gavacFieldTextStyle(),
+                decoration: gavacFormDecoration(
+                  'Nombre *',
                   hintText: 'Ej. Potrero La Loma',
-                          suffixIcon: VoiceDictationButton(
-                            controller: nombre,
-                            fieldContext: VoiceFieldContext.potrero,
-                          ),
-                        ),
+                  suffixIcon: VoiceDictationButton(
+                    controller: nombre,
+                    fieldContext: VoiceFieldContext.potrero,
+                  ),
+                ),
                 validator: (v) => (v ?? '').trim().isEmpty
                     ? 'El nombre es obligatorio'
                     : null,
               ),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: area,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: InputDecoration(
-                  labelText: 'Área (hectáreas)',
-                          suffixIcon: VoiceDictationButton(
-                            controller: area,
-                            fieldContext: VoiceFieldContext.litros,
-                          ),
-                        ),
+                style: gavacFieldTextStyle(),
+                decoration: gavacFormDecoration(
+                  'Área (hectáreas)',
+                  suffixIcon: VoiceDictationButton(
+                    controller: area,
+                    fieldContext: VoiceFieldContext.litros,
+                  ),
+                ),
                 validator: (v) {
                   final text = (v ?? '').trim().replaceAll(',', '.');
                   if (text.isEmpty) return null;
@@ -179,34 +186,32 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
                   return value == null || value <= 0 ? 'Área no válida' : null;
                 },
               ),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: descripcion,
-                decoration: InputDecoration(
-                  labelText: 'Descripción',
+                style: gavacFieldTextStyle(),
+                decoration: gavacFormDecoration(
+                  'Descripción',
                   hintText: 'Ej. Pasto estrella, con bebedero',
-                          suffixIcon: VoiceDictationButton(
-                            controller: descripcion,
-                            fieldContext: VoiceFieldContext.textoLibre,
-                          ),
-                        ),
+                  suffixIcon: VoiceDictationButton(
+                    controller: descripcion,
+                    fieldContext: VoiceFieldContext.textoLibre,
+                  ),
+                ),
               ),
             ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(dialogContext, true);
-              }
-            },
-            child: const Text('Guardar'),
-          ),
-        ],
+        actions: gavacDialogActions(
+          context: dialogContext,
+          confirmLabel: 'Guardar',
+          confirmIcon: Icons.save_outlined,
+          onConfirm: () {
+            if (formKey.currentState!.validate()) {
+              Navigator.pop(dialogContext, true);
+            }
+          },
+        ),
       ),
     );
     if (guardar != true) return;
@@ -460,7 +465,7 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
         return ListTile(
           leading: Icon(
             s.esVenta ? Icons.sell_outlined : Icons.heart_broken_outlined,
-            color: s.esVenta ? const Color(0xFF2563EB) : Colors.grey,
+            color: s.esVenta ? GavacColors.infoText : GavacColors.textMuted,
           ),
           title: Text('${s.tipoTexto} · ${s.chapeta}'),
           subtitle: Text([formatDate(s.fecha), ...detalle].join(' · ')),
@@ -484,3 +489,4 @@ String _miles(double value) {
   }
   return buffer.toString();
 }
+

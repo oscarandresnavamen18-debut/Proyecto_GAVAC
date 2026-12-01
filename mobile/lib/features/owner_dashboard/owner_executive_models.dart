@@ -364,25 +364,25 @@ class OwnerDashboardSnapshot {
 
     return [
       ExecutiveKpiItem(
-        label: 'GANANCIAS ($horizonTag)',
+        label: 'GANANCIA DEL PERIODO ($horizonTag)',
         value: formatCopMillions(scopedGain),
-        delta: 'Prom. por cabeza: ${formatCopMillions(avgPerHeadMillions)}',
+        delta: 'Promedio por animal: ${formatCopMillions(avgPerHeadMillions)}',
         tone: MetricTone.profit,
       ),
       ExecutiveKpiItem(
-        label: 'COSTOS DEL DÍA',
+        label: 'GASTO DIARIO DE LA FINCA',
         value: '${formatCopMillions(scopedDailyCost)}/día',
         delta: 'En ${activeFarms.length} finca(s) · ${formatHeadsCount(scopedHeads)}',
         tone: MetricTone.warning,
       ),
       ExecutiveKpiItem(
-        label: 'PÉRDIDAS ($horizonTag)',
+        label: 'GASTOS DEL PERIODO ($horizonTag)',
         value: formatCopMillions(scopedLoss),
-        delta: 'Balance neto est.: ${formatCopMillions(netEstimate)}',
+        delta: 'Balance del periodo: ${formatCopMillions(netEstimate)}',
         tone: netEstimate >= 0 ? MetricTone.profit : MetricTone.risk,
       ),
       ExecutiveKpiItem(
-        label: 'PROM. GANADO / FINCA',
+        label: 'PROMEDIO DE ANIMALES POR FINCA',
         value: formatHeadsCount((scopedHeads / activeFarms.length).round()),
         delta: 'Total activo: ${formatHeadsCount(scopedHeads)}',
         tone: MetricTone.neutral,

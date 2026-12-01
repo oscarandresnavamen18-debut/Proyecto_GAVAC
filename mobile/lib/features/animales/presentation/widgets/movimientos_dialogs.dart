@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/gavac_colors.dart';
 import '../../../../core/utils/date_format.dart';
+import '../../../../core/widgets/gavac_form_dialog.dart';
 import '../../data/services/animal_api_service.dart';
 import '../../data/services/potreros_api_service.dart';
 
@@ -54,7 +56,7 @@ class _DateField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(12),
       onTap: () async {
         final picked = await showDatePicker(
           context: context,
@@ -65,11 +67,11 @@ class _DateField extends StatelessWidget {
         if (picked != null) onPick(picked);
       },
       child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: label,
+        decoration: gavacFormDecoration(
+          label,
           suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
         ),
-        child: Text(formatDate(value)),
+        child: Text(formatDate(value), style: gavacFieldTextStyle()),
       ),
     );
   }
@@ -100,132 +102,156 @@ Future<MoverAnimalesDatos?> showMoverAnimalesDialog(
         final todosMarcados =
             visibles.isNotEmpty &&
             visibles.every((a) => seleccion.contains(a.id));
-        return AlertDialog(
-          title: const Text('Mover animales de potrero'),
-          content: SizedBox(
-            width: 520,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+        return GavacFormDialog(
+          title: 'Mover animales de potrero',
+          icon: Icons.swap_horiz_rounded,
+          iconBgColor: GavacColors.infoBg,
+          maxWidth: 520,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DropdownButtonFormField<int?>(
+                isExpanded: true,
+                initialValue: destino,
+                dropdownColor: GavacFormDialogTokens.surface,
+                style: gavacFieldTextStyle(),
+                decoration: gavacFormDecoration('Mover a'),
+                items: [
+                  for (final potrero in potreros)
+                    DropdownMenuItem<int?>(
+                      value: potrero.id,
+                      child: Text(
+                        '${potrero.nombre} (${potrero.animales})',
+                        overflow: TextOverflow.ellipsis,
+                        style: gavacFieldTextStyle(),
+                      ),
+                    ),
+                  DropdownMenuItem<int?>(
+                    value: null,
+                    child: Text(
+                      'Sin potrero',
+                      overflow: TextOverflow.ellipsis,
+                      style: gavacFieldTextStyle(),
+                    ),
+                  ),
+                ],
+                onChanged: (v) => setDialogState(() => destino = v),
+              ),
+              const SizedBox(height: 12),
+              Row(
                 children: [
-                  DropdownButtonFormField<int?>(
-                    isExpanded: true,
-                    initialValue: destino,
-                    decoration: const InputDecoration(labelText: 'Mover a'),
-                    items: [
-                      for (final potrero in potreros)
-                        DropdownMenuItem<int?>(
-                          value: potrero.id,
+                  Expanded(
+                    child: _DateField(
+                      label: 'Fecha del movimiento',
+                      value: fecha,
+                      onPick: (d) => setDialogState(() => fecha = d),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DropdownButtonFormField<int>(
+                      isExpanded: true,
+                      initialValue: origen,
+                      dropdownColor: GavacFormDialogTokens.surface,
+                      style: gavacFieldTextStyle(),
+                      decoration: gavacFormDecoration('Mostrar animales de'),
+                      items: [
+                        DropdownMenuItem(
+                          value: -1,
                           child: Text(
-                            '${potrero.nombre} (${potrero.animales})',
+                            'Todos',
+                            overflow: TextOverflow.ellipsis,
+                            style: gavacFieldTextStyle(),
                           ),
                         ),
-                      const DropdownMenuItem<int?>(
-                        value: null,
-                        child: Text('Sin potrero'),
-                      ),
-                    ],
-                    onChanged: (v) => setDialogState(() => destino = v),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _DateField(
-                          label: 'Fecha del movimiento',
-                          value: fecha,
-                          onPick: (d) => setDialogState(() => fecha = d),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: DropdownButtonFormField<int>(
-                          isExpanded: true,
-                          initialValue: origen,
-                          decoration: const InputDecoration(
-                            labelText: 'Mostrar animales de',
+                        for (final potrero in potreros)
+                          DropdownMenuItem(
+                            value: potrero.id,
+                            child: Text(
+                              potrero.nombre,
+                              overflow: TextOverflow.ellipsis,
+                              style: gavacFieldTextStyle(),
+                            ),
                           ),
-                          items: [
-                            const DropdownMenuItem(
-                              value: -1,
-                              child: Text('Todos'),
-                            ),
-                            for (final potrero in potreros)
-                              DropdownMenuItem(
-                                value: potrero.id,
-                                child: Text(potrero.nombre),
-                              ),
-                            const DropdownMenuItem(
-                              value: 0,
-                              child: Text('Sin potrero'),
-                            ),
-                          ],
-                          onChanged: (v) =>
-                              setDialogState(() => origen = v ?? -1),
+                        DropdownMenuItem(
+                          value: 0,
+                          child: Text(
+                            'Sin potrero',
+                            overflow: TextOverflow.ellipsis,
+                            style: gavacFieldTextStyle(),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: notasController,
-                    decoration: const InputDecoration(
-                      labelText: 'Nota',
-                      hintText: 'Ej. Rotación de pastos',
+                      ],
+                      onChanged: (v) =>
+                          setDialogState(() => origen = v ?? -1),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: todosMarcados,
-                    title: Text('Seleccionar los ${visibles.length} mostrados'),
-                    onChanged: (v) => setDialogState(() {
-                      for (final a in visibles) {
-                        v == true
-                            ? seleccion.add(a.id)
-                            : seleccion.remove(a.id);
-                      }
-                    }),
-                  ),
-                  const Divider(height: 1),
-                  for (final animal in visibles)
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      value: seleccion.contains(animal.id),
-                      title: Text(animal.chapeta),
-                      subtitle: Text(nombrePotrero(animal.loteId)),
-                      onChanged: (v) => setDialogState(() {
-                        v == true
-                            ? seleccion.add(animal.id)
-                            : seleccion.remove(animal.id);
-                      }),
-                    ),
                 ],
               ),
-            ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: notasController,
+                style: gavacFieldTextStyle(),
+                decoration: gavacFormDecoration(
+                  'Nota',
+                  hintText: 'Ej. Rotación de pastos',
+                ),
+              ),
+              const SizedBox(height: 12),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: todosMarcados,
+                title: Text(
+                  'Seleccionar los ${visibles.length} mostrados',
+                  style: gavacFieldTextStyle(),
+                ),
+                onChanged: (v) => setDialogState(() {
+                  for (final a in visibles) {
+                    v == true
+                        ? seleccion.add(a.id)
+                        : seleccion.remove(a.id);
+                  }
+                }),
+              ),
+              const Divider(height: 1),
+              for (final animal in visibles)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  value: seleccion.contains(animal.id),
+                  title: Text(
+                    animal.chapeta,
+                    style: gavacFieldTextStyle(),
+                  ),
+                  subtitle: Text(
+                    nombrePotrero(animal.loteId),
+                    style: const TextStyle(color: GavacColors.textSecondary),
+                  ),
+                  onChanged: (v) => setDialogState(() {
+                    v == true
+                        ? seleccion.add(animal.id)
+                        : seleccion.remove(animal.id);
+                  }),
+                ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: seleccion.isEmpty
-                  ? null
-                  : () => Navigator.pop(
-                      dialogContext,
-                      MoverAnimalesDatos(
-                        animalIds: seleccion.toList(),
-                        destinoId: destino,
-                        fecha: fecha,
-                        notas: notasController.text,
-                      ),
+          actions: gavacDialogActions(
+            context: dialogContext,
+            confirmLabel: 'Mover ${seleccion.length}',
+            confirmIcon: Icons.swap_horiz_rounded,
+            onConfirm: seleccion.isEmpty
+                ? null
+                : () => Navigator.pop(
+                    dialogContext,
+                    MoverAnimalesDatos(
+                      animalIds: seleccion.toList(),
+                      destinoId: destino,
+                      fecha: fecha,
+                      notas: notasController.text,
                     ),
-              child: Text('Mover ${seleccion.length}'),
-            ),
-          ],
+                  ),
+          ),
         );
       },
     ),
@@ -250,108 +276,100 @@ Future<SalidaDatos?> showSalidaDialog(
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) {
         final venta = tipo == 'VENTA';
-        return AlertDialog(
-          title: Text('Salida de $chapeta'),
-          content: SizedBox(
-            width: 460,
-            child: Form(
-              key: formKey,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(
-                          value: 'VENTA',
-                          label: Text('Venta'),
-                          icon: Icon(Icons.sell_outlined),
-                        ),
-                        ButtonSegment(
-                          value: 'MUERTE',
-                          label: Text('Muerte'),
-                          icon: Icon(Icons.heart_broken_outlined),
-                        ),
-                      ],
-                      selected: {tipo},
-                      onSelectionChanged: (v) =>
-                          setDialogState(() => tipo = v.first),
+        return GavacFormDialog(
+          title: 'Salida de $chapeta',
+          icon: venta ? Icons.sell_outlined : Icons.heart_broken_outlined,
+          iconBgColor: venta ? GavacColors.infoBg : GavacColors.dangerBg,
+          maxWidth: 460,
+          content: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(
+                      value: 'VENTA',
+                      label: Text('Venta'),
+                      icon: Icon(Icons.sell_outlined),
                     ),
-                    const SizedBox(height: 16),
-                    _DateField(
-                      label: venta ? 'Fecha de la venta' : 'Fecha de la muerte',
-                      value: fecha,
-                      onPick: (d) => setDialogState(() => fecha = d),
-                    ),
-                    const SizedBox(height: 12),
-                    if (venta) ...[
-                      TextFormField(
-                        controller: precioController,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Precio de venta (\$)',
-                          hintText: 'Ej. 3500000',
-                        ),
-                        validator: (v) {
-                          final text = (v ?? '').trim();
-                          if (text.isEmpty) return null;
-                          return _parsePrecio(text) == null
-                              ? 'Escribe solo el número, ej. 3500000'
-                              : null;
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: compradorController,
-                        decoration: const InputDecoration(
-                          labelText: 'Comprador',
-                        ),
-                      ),
-                    ] else
-                      TextFormField(
-                        controller: causaController,
-                        decoration: const InputDecoration(
-                          labelText: 'Causa de la muerte *',
-                        ),
-                        validator: (v) =>
-                            (v ?? '').trim().isEmpty ? 'Indica la causa' : null,
-                      ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: notasController,
-                      maxLines: 2,
-                      decoration: const InputDecoration(
-                        labelText: 'Observaciones',
-                      ),
+                    ButtonSegment(
+                      value: 'MUERTE',
+                      label: Text('Muerte'),
+                      icon: Icon(Icons.heart_broken_outlined),
                     ),
                   ],
+                  selected: {tipo},
+                  onSelectionChanged: (v) =>
+                      setDialogState(() => tipo = v.first),
                 ),
-              ),
+                const SizedBox(height: 16),
+                _DateField(
+                  label: venta ? 'Fecha de la venta' : 'Fecha de la muerte',
+                  value: fecha,
+                  onPick: (d) => setDialogState(() => fecha = d),
+                ),
+                const SizedBox(height: 12),
+                if (venta) ...[
+                  TextFormField(
+                    controller: precioController,
+                    keyboardType: TextInputType.number,
+                    style: gavacFieldTextStyle(),
+                    decoration: gavacFormDecoration(
+                      'Precio de venta (\$)',
+                      hintText: 'Ej. 3500000',
+                    ),
+                    validator: (v) {
+                      final text = (v ?? '').trim();
+                      if (text.isEmpty) return null;
+                      return _parsePrecio(text) == null
+                          ? 'Escribe solo el número, ej. 3500000'
+                          : null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: compradorController,
+                    style: gavacFieldTextStyle(),
+                    decoration: gavacFormDecoration('Comprador'),
+                  ),
+                ] else
+                  TextFormField(
+                    controller: causaController,
+                    style: gavacFieldTextStyle(),
+                    decoration: gavacFormDecoration('Causa de la muerte *'),
+                    validator: (v) =>
+                        (v ?? '').trim().isEmpty ? 'Indica la causa' : null,
+                  ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: notasController,
+                  maxLines: 2,
+                  style: gavacFieldTextStyle(),
+                  decoration: gavacFormDecoration('Observaciones'),
+                ),
+              ],
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-                Navigator.pop(
-                  dialogContext,
-                  SalidaDatos(
-                    tipo: tipo,
-                    fecha: fecha,
-                    precio: venta ? _parsePrecio(precioController.text) : null,
-                    comprador: venta ? compradorController.text : null,
-                    causa: venta ? null : causaController.text,
-                    notas: notasController.text,
-                  ),
-                );
-              },
-              child: Text(venta ? 'Registrar venta' : 'Registrar muerte'),
-            ),
-          ],
+          actions: gavacDialogActions(
+            context: dialogContext,
+            confirmLabel: venta ? 'Registrar venta' : 'Registrar muerte',
+            confirmIcon: Icons.save_outlined,
+            onConfirm: () {
+              if (!formKey.currentState!.validate()) return;
+              Navigator.pop(
+                dialogContext,
+                SalidaDatos(
+                  tipo: tipo,
+                  fecha: fecha,
+                  precio: venta ? _parsePrecio(precioController.text) : null,
+                  comprador: venta ? compradorController.text : null,
+                  causa: venta ? null : causaController.text,
+                  notas: notasController.text,
+                ),
+              );
+            },
+          ),
         );
       },
     ),

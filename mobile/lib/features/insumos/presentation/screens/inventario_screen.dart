@@ -1,7 +1,8 @@
-import 'package:flutter/services.dart';
+﻿import 'package:flutter/services.dart';
 import '../../../../core/voice/voice_dictation_directory.dart';
 import '../../../../core/widgets/voice_dictation_button.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/widgets/gavac_form_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/network/api_client.dart';
@@ -115,104 +116,86 @@ class _InventarioScreenState extends State<InventarioScreen> {
 
     final draft = await showDialog<_InventoryDraft>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          'Registrar Insumo',
-          style: GoogleFonts.plusJakartaSans(
-            color: primaryColor,
-            fontWeight: FontWeight.w800,
+      builder: (dialogContext) => GavacFormDialog(
+        title: 'Registrar Insumo',
+        icon: Icons.inventory_2_outlined,
+        iconBgColor: GavacColors.infoBg,
+        maxWidth: 420,
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _nameController,
+                textCapitalization: TextCapitalization.sentences,
+                style: gavacFieldTextStyle(),
+                decoration: gavacFormDecoration(
+                  'Nombre del insumo',
+                  hintText: 'Ej. Alimento para ganado',
+                  prefixIcon: Icons.inventory_2_outlined,
+                  suffixIcon: VoiceDictationButton(
+                    controller: _nameController,
+                    fieldContext: VoiceFieldContext.insumo,
+                  ),
+                ),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Ingresa el nombre del insumo.'
+                    : null,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _quantityController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                ],
+                style: gavacFieldTextStyle(),
+                decoration: gavacFormDecoration(
+                  'Cantidad inicial',
+                  hintText: 'Ej. 50',
+                  suffixText: 'unidades',
+                  prefixIcon: Icons.numbers_outlined,
+                  suffixIcon: VoiceDictationButton(
+                    controller: _quantityController,
+                    fieldContext: VoiceFieldContext.litros,
+                  ),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Ingresa la cantidad.';
+                  }
+                  final quantity = _parseQuantity(value);
+                  if (quantity == null || quantity <= 0) {
+                    return 'La cantidad debe ser mayor que cero.';
+                  }
+                  return null;
+                },
+              ),
+            ],
           ),
         ),
-        content: SizedBox(
-          width: 420,
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: _nameController,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    labelText: 'Nombre del insumo',
-                    hintText: 'Ej. Alimento para ganado',
-                    prefixIcon: const Icon(Icons.inventory_2_outlined),
-                    suffixIcon: VoiceDictationButton(
-                      controller: _nameController,
-                      fieldContext: VoiceFieldContext.insumo,
+        actions: gavacDialogActions(
+          context: dialogContext,
+          confirmLabel: 'Guardar insumo',
+          confirmIcon: Icons.check,
+          onConfirm: _isSaving
+              ? null
+              : () {
+                  if (!formKey.currentState!.validate()) return;
+                  Navigator.pop(
+                    dialogContext,
+                    _InventoryDraft(
+                      name: _nameController.text.trim(),
+                      quantity: _parseQuantity(_quantityController.text)!,
                     ),
-                  ),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Ingresa el nombre del insumo.'
-                      : null,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _quantityController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                  ],
-                  decoration: InputDecoration(
-                    labelText: 'Cantidad inicial',
-                    hintText: 'Ej. 50',
-                    suffixText: 'unidades',
-                    prefixIcon: const Icon(Icons.numbers_outlined),
-                    suffixIcon: VoiceDictationButton(
-                      controller: _quantityController,
-                      fieldContext: VoiceFieldContext.litros,
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Ingresa la cantidad.';
-                    }
-                    final quantity = _parseQuantity(value);
-                    if (quantity == null || quantity <= 0) {
-                      return 'La cantidad debe ser mayor que cero.';
-                    }
-                    return null;
-                  },
-                ),
-              ],
-            ),
-          ),
+                  );
+                },
         ),
-        actions: [
-          OutlinedButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            style: OutlinedButton.styleFrom(foregroundColor: primaryColor),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: primaryColor,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: _isSaving
-                ? null
-                : () {
-                    if (!formKey.currentState!.validate()) return;
-                    Navigator.pop(
-                      dialogContext,
-                      _InventoryDraft(
-                        name: _nameController.text.trim(),
-                        quantity: _parseQuantity(_quantityController.text)!,
-                      ),
-                    );
-                  },
-            icon: const Icon(Icons.check),
-            label: const Text('Guardar insumo'),
-          ),
-        ],
       ),
     );
-
     if (draft == null || !mounted) return;
     setState(() => _isSaving = true);
     try {
@@ -752,3 +735,4 @@ class _LoadError extends StatelessWidget {
 String _formatQuantity(double value) => value == value.roundToDouble()
     ? value.toStringAsFixed(0)
     : value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+

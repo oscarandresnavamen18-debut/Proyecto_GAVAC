@@ -1,12 +1,13 @@
-﻿import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
+﻿import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/gavac_colors.dart';
 import '../../../../core/voice/voice_dictation_directory.dart';
-import '../../../../core/widgets/voice_dictation_button.dart';
 import '../../../../core/widgets/feature_page_widgets.dart';
+import '../../../../core/widgets/gavac_form_dialog.dart';
+import '../../../../core/widgets/voice_dictation_button.dart';
 import '../../data/services/production_api_service.dart';
 
 class ProduccionScreen extends StatefulWidget {
@@ -91,175 +92,111 @@ class _ProduccionScreenState extends State<ProduccionScreen> {
         final dialogWidth = screenWidth < 540 ? screenWidth - 48 : 480.0;
 
         return StatefulBuilder(
-          builder: (context, setDialogState) => AlertDialog(
-            scrollable: true,
-            insetPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 20,
-            ),
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            title: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.water_drop_outlined,
-                    color: Color(0xFF1A3A32),
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Registrar Producción',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
-                      color: const Color(0xFF1A3A32),
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18,
+          builder: (context, setDialogState) => GavacFormDialog(
+            title: 'Registrar Producción',
+            icon: Icons.water_drop_outlined,
+            iconBgColor: GavacColors.infoBg,
+            maxWidth: dialogWidth,
+            content: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<int>(
+                    isExpanded: true,
+                    initialValue: selectedAnimalId,
+                    dropdownColor: GavacFormDialogTokens.surface,
+                    style: gavacFieldTextStyle(),
+                    decoration: gavacFormDecoration(
+                      'Animal / Chapeta *',
+                      prefixIcon: Icons.pets_outlined,
                     ),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, size: 20),
-                  onPressed: () => Navigator.pop(dialogContext),
-                ),
-              ],
-            ),
-            content: SizedBox(
-              width: dialogWidth,
-              child: Form(
-                key: formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    DropdownButtonFormField<int>(
-                      isExpanded: true,
-                      initialValue: selectedAnimalId,
-                      dropdownColor: Colors.white,
-                      style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFF1E293B),
-                        fontSize: 14,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Animal / Chapeta *',
-                        prefixIcon: Icon(Icons.pets_outlined),
-                      ),
-                      items: _animals
-                          .map(
-                            (animal) => DropdownMenuItem(
-                              value: animal.id,
-                              child: Text(
-                                animal.tag,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                    items: _animals
+                        .map(
+                          (animal) => DropdownMenuItem(
+                            value: animal.id,
+                            child: Text(
+                              animal.tag,
+                              overflow: TextOverflow.ellipsis,
+                              style: gavacFieldTextStyle(),
                             ),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        if (value != null) {
-                          setDialogState(() => selectedAnimalId = value);
-                        }
-                      },
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) {
+                        setDialogState(() => selectedAnimalId = value);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _litersController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
                     ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _litersController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                      ],
-                      style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFF1E293B),
-                        fontSize: 14,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: 'Leche producida (L)',
-                        hintText: 'Ej. 15.5',
-                        suffixText: 'L',
-                        prefixIcon: const Icon(Icons.water_drop_outlined),
-                        suffixIcon: VoiceDictationButton(
-                          controller: _litersController,
-                          fieldContext: VoiceFieldContext.litros,
-                        ),
-                      ),
-                      validator: (value) => _validateMeasurement(
-                        value,
-                        _weightController.text,
-                        'Ingresa una cantidad válida de litros.',
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    ],
+                    style: gavacFieldTextStyle(),
+                    decoration: gavacFormDecoration(
+                      'Leche producida (L)',
+                      hintText: 'Ej. 15.5',
+                      suffixText: 'L',
+                      prefixIcon: Icons.water_drop_outlined,
+                      suffixIcon: VoiceDictationButton(
+                        controller: _litersController,
+                        fieldContext: VoiceFieldContext.litros,
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _weightController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                      ],
-                      style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFF1E293B),
-                        fontSize: 14,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Peso actual (kg)',
-                        hintText: 'Ej. 450',
-                        suffixText: 'kg',
-                        prefixIcon: Icon(Icons.monitor_weight_outlined),
-                      ),
-                      validator: (value) => _validateMeasurement(
-                        value,
-                        _litersController.text,
-                        'Ingresa un peso válido.',
-                      ),
+                    validator: (value) => _validateMeasurement(
+                      value,
+                      _weightController.text,
+                      'Ingresa una cantidad válida de litros.',
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _weightController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    ],
+                    style: gavacFieldTextStyle(),
+                    decoration: gavacFormDecoration(
+                      'Peso actual (kg)',
+                      hintText: 'Ej. 450',
+                      suffixText: 'kg',
+                      prefixIcon: Icons.monitor_weight_outlined,
+                    ),
+                    validator: (value) => _validateMeasurement(
+                      value,
+                      _litersController.text,
+                      'Ingresa un peso válido.',
+                    ),
+                  ),
+                ],
               ),
             ),
-            actions: [
-              OutlinedButton.icon(
-                onPressed: () => Navigator.pop(dialogContext),
-                icon: const Icon(Icons.close, size: 16),
-                label: const Text('Cancelar'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF1A3A32),
-                  side: const BorderSide(color: Color(0xFF1A3A32)),
-                ),
-              ),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1A3A32),
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () {
-                  if (!formKey.currentState!.validate()) return;
-                  FocusScope.of(context).unfocus();
-                  Navigator.pop(
-                    dialogContext,
-                    _ProductionDraft(
-                      animalId: selectedAnimalId,
-                      milkLiters: _parseOptionalNumber(_litersController.text),
-                      weightKg: _parseOptionalNumber(_weightController.text),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.save_outlined, size: 16),
-                label: const Text('Guardar Registro'),
-              ),
-            ],
+            actions: gavacDialogActions(
+              context: dialogContext,
+              confirmLabel: 'Guardar Registro',
+              confirmIcon: Icons.save_outlined,
+              onConfirm: () {
+                if (!formKey.currentState!.validate()) return;
+                FocusScope.of(context).unfocus();
+                Navigator.pop(
+                  dialogContext,
+                  _ProductionDraft(
+                    animalId: selectedAnimalId,
+                    milkLiters: _parseOptionalNumber(_litersController.text),
+                    weightKg: _parseOptionalNumber(_weightController.text),
+                  ),
+                );
+              },
+            ),
           ),
         );
       },
@@ -445,7 +382,7 @@ class _ProduccionScreenState extends State<ProduccionScreen> {
                                 alignment: Alignment.centerRight,
                                 child: FilledButton.icon(
                                   style: FilledButton.styleFrom(
-                                    backgroundColor: const Color(0xFF1A3A32),
+                                    backgroundColor: GavacColors.primary,
                                     foregroundColor: Colors.white,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 18,
@@ -585,7 +522,7 @@ class _ProduccionScreenState extends State<ProduccionScreen> {
       cardColor: Colors.white,
       borderColor: const Color(0xFFF1F5F9),
       textColor: const Color(0xFF64748B),
-      valueColor: const Color(0xFF1A3A32),
+      valueColor: GavacColors.primary,
     );
   }
 }

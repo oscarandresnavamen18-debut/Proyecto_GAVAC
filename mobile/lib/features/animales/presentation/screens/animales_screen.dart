@@ -1,9 +1,11 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/network/api_client.dart';
+import '../../../../core/theme/gavac_colors.dart';
 import '../../../../core/session/app_session.dart';
 import '../../../../core/widgets/feature_page_widgets.dart';
+import '../../../../core/widgets/gavac_form_dialog.dart';
 import '../../../../core/utils/date_format.dart';
 import '../../../../core/voice/voice_dictation_directory.dart';
 import '../../../../core/widgets/voice_dictation_button.dart';
@@ -820,290 +822,213 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
     int? potreroSeleccionado;
 
     try {
-      final datos = await showDialog<Map<String, Object>>(
+      final datos = await showDialog(
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => StatefulBuilder(
           builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: Colors.white,
-              surfaceTintColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              title: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFECFDF5),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.pets,
-                      color: primaryColor,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    'Registrar Animal',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.w800,
-                      color: primaryColor,
-                      fontSize: 20,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    icon: const Icon(Icons.close, size: 20),
-                    onPressed: () => Navigator.pop(dialogContext),
-                  ),
-                ],
-              ),
-              content: SizedBox(
-                width: 580,
-                child: Form(
-                  key: formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: _buildFormField(
-                                    controller: chapetaController,
-                                    label: 'Chapeta / ID Único *',
-                                    hint: 'Ej: 00123 o CH 250',
-                                    icon: Icons.sell_outlined,
-                                    validator: (value) {
-                                      if (value == null || value.trim().isEmpty) {
-                                        return 'Campo obligatorio';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 6),
-                                  child: VoiceDictationButton(
-                                    controller: chapetaController,
-                                    fieldContext: VoiceFieldContext.chapeta,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              isExpanded: true,
-                              style: GoogleFonts.plusJakartaSans(
-                                color: const Color(0xFF1E293B),
-                                fontSize: 14,
-                              ),
-                              initialValue: razaSeleccionada,
-                              dropdownColor: Colors.white,
-                              decoration: _formDecoration('Raza *').copyWith(
-                                prefixIcon: const Icon(
-                                  Icons.dns_outlined,
-                                  size: 18,
-                                  color: accentColor,
+            return GavacFormDialog(
+              title: 'Registrar Animal',
+              icon: Icons.pets,
+              iconBgColor: GavacColors.successBg,
+              maxWidth: 580,
+              content: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: _buildFormField(
+                                  controller: chapetaController,
+                                  label: 'Chapeta / ID Único *',
+                                  hint: 'Ej: 00123 o CH 250',
+                                  icon: Icons.sell_outlined,
+                                  validator: (value) {
+                                    if (value == null || value.trim().isEmpty) {
+                                      return 'Campo obligatorio';
+                                    }
+                                    return null;
+                                  },
                                 ),
                               ),
-                              items: const [
-                                DropdownMenuItem(
-                                  value: 'Holstein',
-                                  child: Text(
-                                    'Holstein',
-                                    style: TextStyle(color: primaryColor),
-                                  ),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'Brahman',
-                                  child: Text(
-                                    'Brahman',
-                                    style: TextStyle(color: primaryColor),
-                                  ),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'Gyr',
-                                  child: Text(
-                                    'Gyr',
-                                    style: TextStyle(color: primaryColor),
-                                  ),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'Angus',
-                                  child: Text(
-                                    'Angus',
-                                    style: TextStyle(color: primaryColor),
-                                  ),
-                                ),
-                              ],
-                              onChanged: (v) =>
-                                  setDialogState(() => razaSeleccionada = v),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: fechaController,
-                              readOnly: true,
-                              decoration:
-                                  _formDecoration('Fecha de Nacimiento *')
-                                      .copyWith(
-                                        prefixIcon: const Icon(
-                                          Icons.calendar_today_outlined,
-                                          size: 18,
-                                          color: accentColor,
-                                        ),
-                                        hintText: 'Seleccione fecha',
-                                      ),
-                              validator: (_) => fechaNacimiento == null
-                                  ? 'Campo obligatorio'
-                                  : null,
-                              onTap: () async {
-                                final selectedDate = await showDatePicker(
-                                  context: context,
-                                  initialDate:
-                                      fechaNacimiento ?? DateTime.now(),
-                                  firstDate: DateTime(1950),
-                                  lastDate: DateTime.now(),
-                                );
-                                if (selectedDate != null) {
-                                  setDialogState(() {
-                                    fechaNacimiento = selectedDate;
-                                    fechaController.text = _formatDate(
-                                      selectedDate,
-                                    );
-                                  });
-                                }
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              isExpanded: true,
-                              style: GoogleFonts.plusJakartaSans(
-                                color: const Color(0xFF1E293B),
-                                fontSize: 14,
-                              ),
-                              initialValue: sexoSeleccionado,
-                              dropdownColor: Colors.white,
-                              decoration: _formDecoration('Sexo *').copyWith(
-                                prefixIcon: const Icon(
-                                  Icons.wc_outlined,
-                                  size: 18,
-                                  color: accentColor,
+                              const SizedBox(width: 4),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: VoiceDictationButton(
+                                  controller: chapetaController,
+                                  fieldContext: VoiceFieldContext.chapeta,
                                 ),
                               ),
-                              items: const [
-                                DropdownMenuItem(
-                                  value: 'Macho',
-                                  child: Text(
-                                    'Macho',
-                                    style: TextStyle(color: primaryColor),
-                                  ),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'Hembra',
-                                  child: Text(
-                                    'Hembra',
-                                    style: TextStyle(color: primaryColor),
-                                  ),
-                                ),
-                              ],
-                              onChanged: (v) =>
-                                  setDialogState(() => sexoSeleccionado = v),
-                            ),
+                            ],
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      _buildFormField(
-                        controller: pesoController,
-                        label: 'Peso actual (kg) *',
-                        hint: 'Ej: 450',
-                        icon: Icons.monitor_weight_outlined,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
                         ),
-                        validator: (value) => parsePesoKg(value) == null
-                            ? 'Ingresa un peso válido, ej: 230'
-                            : null,
-                      ),
-                      if (_potreros.isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        DropdownButtonFormField<int?>(
-                          isExpanded: true,
-                          initialValue: potreroSeleccionado,
-                          dropdownColor: Colors.white,
-                          decoration: _formDecoration('Potrero').copyWith(
-                            prefixIcon: const Icon(
-                              Icons.grass_rounded,
-                              size: 18,
-                              color: accentColor,
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            style: gavacFieldTextStyle(),
+                            initialValue: razaSeleccionada,
+                            dropdownColor: GavacFormDialogTokens.surface,
+                            decoration: gavacFormDecoration(
+                              'Raza *',
+                              prefixIcon: Icons.dns_outlined,
                             ),
+                            items: [
+                              for (final raza in const [
+                                'Holstein',
+                                'Brahman',
+                                'Gyr',
+                                'Angus',
+                              ])
+                                DropdownMenuItem(
+                                  value: raza,
+                                  child: Text(
+                                    raza,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.plusJakartaSans(color: const Color(0xFF1A3A32), fontSize: 14, fontWeight: FontWeight.w500),
+                                  ),
+                                ),
+                            ],
+                            onChanged: (v) =>
+                                setDialogState(() => razaSeleccionada = v),
                           ),
-                          items: [
-                            const DropdownMenuItem<int?>(
-                              value: null,
-                              child: Text('Sin potrero'),
-                            ),
-                            for (final potrero in _potreros)
-                              DropdownMenuItem<int?>(
-                                value: potrero.id,
-                                child: Text(potrero.nombre),
-                              ),
-                          ],
-                          onChanged: (v) =>
-                              setDialogState(() => potreroSeleccionado = v),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextFormField(
+                            controller: fechaController,
+                            readOnly: true,
+                            style: gavacFieldTextStyle(),
+                            decoration: gavacFormDecoration(
+                              'Fecha de Nacimiento *',
+                              hintText: 'Seleccione fecha',
+                              prefixIcon: Icons.calendar_today_outlined,
+                            ),
+                            validator: (_) => fechaNacimiento == null
+                                ? 'Campo obligatorio'
+                                : null,
+                            onTap: () async {
+                              final selectedDate = await showDatePicker(
+                                context: context,
+                                initialDate:
+                                    fechaNacimiento ?? DateTime.now(),
+                                firstDate: DateTime(1950),
+                                lastDate: DateTime.now(),
+                              );
+                              if (selectedDate != null) {
+                                setDialogState(() {
+                                  fechaNacimiento = selectedDate;
+                                  fechaController.text = _formatDate(
+                                    selectedDate,
+                                  );
+                                });
+                              }
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            style: gavacFieldTextStyle(),
+                            initialValue: sexoSeleccionado,
+                            dropdownColor: GavacFormDialogTokens.surface,
+                            decoration: gavacFormDecoration(
+                              'Sexo *',
+                              prefixIcon: Icons.wc_outlined,
+                            ),
+                            items: [
+                              for (final sexo in const ['Macho', 'Hembra'])
+                                DropdownMenuItem(
+                                  value: sexo,
+                                  child: Text(
+                                    sexo,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.plusJakartaSans(color: const Color(0xFF1A3A32), fontSize: 14, fontWeight: FontWeight.w500),
+                                  ),
+                                ),
+                            ],
+                            onChanged: (v) =>
+                                setDialogState(() => sexoSeleccionado = v),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    _buildFormField(
+                      controller: pesoController,
+                      label: 'Peso actual (kg) *',
+                      hint: 'Ej: 450',
+                      icon: Icons.monitor_weight_outlined,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      validator: (value) => parsePesoKg(value) == null
+                          ? 'Ingresa un peso válido, ej: 230'
+                          : null,
+                    ),
+                    if (_potreros.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<int?>(
+                        isExpanded: true,
+                        style: gavacFieldTextStyle(),
+                        initialValue: potreroSeleccionado,
+                        dropdownColor: GavacFormDialogTokens.surface,
+                        decoration: gavacFormDecoration(
+                          'Potrero',
+                          prefixIcon: Icons.grass_rounded,
+                        ),
+                        items: [
+                          DropdownMenuItem<int?>(
+                            value: null,
+                            child: Text(
+                              'Sin potrero',
+                              overflow: TextOverflow.ellipsis,
+                              style: gavacFieldTextStyle(),
+                            ),
+                          ),
+                          for (final potrero in _potreros)
+                            DropdownMenuItem<int?>(
+                              value: potrero.id,
+                              child: Text(
+                                potrero.nombre,
+                                overflow: TextOverflow.ellipsis,
+                                style: gavacFieldTextStyle(),
+                              ),
+                            ),
+                        ],
+                        onChanged: (v) =>
+                            setDialogState(() => potreroSeleccionado = v),
+                      ),
                     ],
-                  ),
+                  ],
                 ),
               ),
-              actions: [
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  icon: const Icon(Icons.close, size: 16),
-                  label: const Text('Cancelar'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: primaryColor,
-                    side: const BorderSide(color: primaryColor),
-                  ),
-                ),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    if (!formKey.currentState!.validate()) return;
-                    Navigator.pop(dialogContext, {
-                      'chapeta': chapetaController.text.trim(),
-                      'raza': razaSeleccionada!,
-                      'sexo': sexoSeleccionado!,
-                      'fechaNacimiento': fechaNacimiento!,
-                      'pesoKg': parsePesoKg(pesoController.text)!,
-                    });
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryColor,
-                    foregroundColor: Colors.white,
-                  ),
-                  icon: const Icon(Icons.save_outlined, size: 16),
-                  label: const Text('Guardar Animal'),
-                ),
-              ],
+              actions: gavacDialogActions(
+                context: dialogContext,
+                confirmLabel: 'Guardar Animal',
+                confirmIcon: Icons.save_outlined,
+                onConfirm: () {
+                  if (!formKey.currentState!.validate()) return;
+                  Navigator.pop(dialogContext, {
+                    'chapeta': chapetaController.text.trim(),
+                    'raza': razaSeleccionada!,
+                    'sexo': sexoSeleccionado!,
+                    'fechaNacimiento': fechaNacimiento!,
+                    'pesoKg': parsePesoKg(pesoController.text)!,
+                  });
+                },
+              ),
             );
           },
         ),
@@ -1146,7 +1071,6 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
       pesoController.dispose();
     }
   }
-
   void _mostrarModalEditarAnimal(BuildContext context, AnimalRecord animal) {
     final formKey = GlobalKey<FormState>();
     final chapetaController = TextEditingController(text: animal.chapeta);
@@ -1625,3 +1549,4 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
     );
   }
 }
+

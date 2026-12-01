@@ -1,5 +1,6 @@
 ﻿import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/widgets/gavac_form_dialog.dart';
 import '../../data/models/dueno_models.dart';
 import '../../data/services/dueno_api_service.dart';
 
@@ -134,11 +135,8 @@ class _GestionAdministradoresTabState
                 children: [
                   TextFormField(
                     controller: nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Nombre Completo *',
-                      prefixIcon: Icon(Icons.person_outline),
-                      border: OutlineInputBorder(),
-                    ),
+                    style: gavacFieldTextStyle(),
+                    decoration: gavacFormDecoration('Nombre Completo *', prefixIcon: Icons.person_outline),
                     validator: (v) => v == null || v.trim().isEmpty
                         ? 'Campo obligatorio'
                         : null,
@@ -147,11 +145,8 @@ class _GestionAdministradoresTabState
                   TextFormField(
                     controller: emailCtrl,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Correo Electrónico *',
-                      prefixIcon: Icon(Icons.email_outlined),
-                      border: OutlineInputBorder(),
-                    ),
+                    style: gavacFieldTextStyle(),
+                    decoration: gavacFormDecoration('Correo Electrónico *', prefixIcon: Icons.email_outlined),
                     validator: (v) => v == null || v.trim().isEmpty
                         ? 'Campo obligatorio'
                         : null,
@@ -160,11 +155,8 @@ class _GestionAdministradoresTabState
                   TextFormField(
                     controller: passCtrl,
                     obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Contraseña *',
-                      prefixIcon: Icon(Icons.lock_outline),
-                      border: OutlineInputBorder(),
-                    ),
+                    style: gavacFieldTextStyle(),
+                    decoration: gavacFormDecoration('Contraseña *', prefixIcon: Icons.lock_outline),
                     validator: (v) => v == null || v.length < 6
                         ? 'Mínimo 6 caracteres'
                         : null,
@@ -339,11 +331,8 @@ class _GestionAdministradoresTabState
                 children: [
                   TextFormField(
                     controller: nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Nombre Completo *',
-                      prefixIcon: Icon(Icons.person_outline),
-                      border: OutlineInputBorder(),
-                    ),
+                    style: gavacFieldTextStyle(),
+                    decoration: gavacFormDecoration('Nombre Completo *', prefixIcon: Icons.person_outline),
                     validator: (v) => v == null || v.trim().isEmpty
                         ? 'Campo obligatorio'
                         : null,
@@ -352,11 +341,8 @@ class _GestionAdministradoresTabState
                   TextFormField(
                     controller: emailCtrl,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Correo Electrónico *',
-                      prefixIcon: Icon(Icons.email_outlined),
-                      border: OutlineInputBorder(),
-                    ),
+                    style: gavacFieldTextStyle(),
+                    decoration: gavacFormDecoration('Correo Electrónico *', prefixIcon: Icons.email_outlined),
                     validator: (v) => v == null || v.trim().isEmpty
                         ? 'Campo obligatorio'
                         : null,
@@ -644,5 +630,6 @@ class _GestionAdministradoresTabState
     );
   }
 }
+
 
 

@@ -113,10 +113,10 @@ class _AdministracionScreenState extends State<AdministracionScreen> {
             spacing: 16,
             runSpacing: 16,
             children: [
-              Column(
+              const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Administración',
                     style: TextStyle(
                       fontSize: 28,
@@ -124,10 +124,10 @@ class _AdministracionScreenState extends State<AdministracionScreen> {
                       color: GavacColors.primary,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4),
                   Text(
                     'Fincas, usuarios y permisos por módulo',
-                    style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                    style: TextStyle(fontSize: 14, color: GavacColors.textSecondary),
                   ),
                 ],
               ),
@@ -244,7 +244,7 @@ class _Panel extends StatelessWidget {
         child: Center(
           child: Text(
             emptyText,
-            style: TextStyle(color: Colors.grey[500], fontSize: 14),
+            style: const TextStyle(color: GavacColors.textMuted, fontSize: 14),
           ),
         ),
       );
@@ -302,3 +302,5 @@ class _Panel extends StatelessWidget {
     );
   }
 }
+
+

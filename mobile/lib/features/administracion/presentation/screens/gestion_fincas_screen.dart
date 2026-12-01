@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/gavac_colors.dart';
 import '../../../../core/session/app_session.dart';
@@ -221,7 +221,7 @@ class _GestionFincasAdminScreenState extends State<GestionFincasAdminScreen> {
                   const SizedBox(height: 4),
                   Text(
                     'Ubicación: ${finca.ubicacion.isEmpty ? 'Sin ubicación' : finca.ubicacion}',
-                    style: const TextStyle(color: Colors.grey),
+                    style: const TextStyle(color: GavacColors.textSecondary, fontWeight: FontWeight.w500),
                   ),
                   if (esActiva) ...[
                     const SizedBox(height: 4),
@@ -337,3 +337,4 @@ class _GestionFincasAdminScreenState extends State<GestionFincasAdminScreen> {
     );
   }
 }
+
