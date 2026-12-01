@@ -6,7 +6,6 @@ import 'package:http/http.dart' as http;
 import '../database/local_sync_queue_store.dart';
 import '../network/api_client.dart';
 import '../session/app_session.dart';
-import '../sync/models/sync_queue_item.dart';
 import '../sync/sync_engine.dart';
 
 typedef ConnectivityProbe = Future<bool> Function();
@@ -75,11 +74,18 @@ class ConnectivitySyncMonitor {
     _isChecking = true;
     try {
       final items = await _queueStore.getAll();
-      final hasPending = items.any((item) => item.status != SyncItemStatus.synced);
-      if (!hasPending) return;
+      final hasPending = items.isNotEmpty;
+      if (!hasPending && !AppSession.isOfflineSession) return;
 
       final online = await _probe();
       if (!online) return;
+
+      if (AppSession.isOfflineSession) {
+        AppSession.isOfflineSession = false;
+        unawaited(AppSession.loadProfile());
+      }
+
+      if (!hasPending) return;
 
       final summary = await _syncEngine.syncPending();
       if (!summary.stoppedOffline && summary.syncedCount > 0) {

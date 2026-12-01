@@ -48,7 +48,8 @@ void main() {
     await AppSession.clear();
   });
 
-  test('no sondea ni sincroniza cuando no hay pendientes en la cola', () async {
+  test('no sondea ni sincroniza cuando no hay pendientes ni sesion offline', () async {
+    AppSession.isOfflineSession = false;
     const store = LocalSyncQueueStore();
     var probeCalls = 0;
     final engine = _FakeSyncEngine(
@@ -72,7 +73,34 @@ void main() {
 
     expect(probeCalls, 0);
     expect(engine.calls, 0);
-    expect(AppSession.isOfflineSession, isTrue);
+    expect(AppSession.isOfflineSession, isFalse);
+  });
+
+  test('desactiva isOfflineSession al recuperar red aunque no haya pendientes', () async {
+    const store = LocalSyncQueueStore();
+    var probeCalls = 0;
+    final engine = _FakeSyncEngine(
+      onSync: () async => const SyncBatchSummary(
+        syncedCount: 0,
+        failedCount: 0,
+        stoppedOffline: false,
+      ),
+    );
+
+    final monitor = ConnectivitySyncMonitor(
+      queueStore: store,
+      syncEngine: engine,
+      probe: () async {
+        probeCalls++;
+        return true;
+      },
+    );
+
+    await monitor.checkAndSync();
+
+    expect(probeCalls, 1);
+    expect(engine.calls, 0);
+    expect(AppSession.isOfflineSession, isFalse);
   });
 
   test('no sincroniza cuando hay pendientes pero sigue sin conexion', () async {
