@@ -139,10 +139,10 @@ void main() {
       await tester.tap(find.byIcon(Icons.edit_outlined).first);
       await tester.pumpAndSettle();
 
-      expect(find.text('Editar Potrero'), findsOneWidget);
+      expect(find.text('Editar potrero'), findsOneWidget);
       expect(find.byIcon(Icons.mic_none), findsNWidgets(3));
 
-      final nameField = find.widgetWithText(TextFormField, 'Nombre del potrero');
+      final nameField = find.widgetWithText(TextFormField, 'Nombre *');
       await tester.enterText(nameField, 'Potrero Norte');
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
