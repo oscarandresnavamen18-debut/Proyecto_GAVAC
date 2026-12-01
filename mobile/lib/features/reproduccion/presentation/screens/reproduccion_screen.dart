@@ -1,7 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/network/api_client.dart';
+import '../../../../core/session/app_session.dart';
 import '../../../../core/utils/date_format.dart';
 import '../../../../core/widgets/feature_page_widgets.dart';
 import '../../data/services/breeding_api_service.dart';
@@ -31,6 +32,8 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
 
   List<AnimalOption> _females = [];
   List<BreedingRecord> _records = [];
+  int _pendingCount = 0;
+  bool _isSyncing = false;
   bool _isLoading = true;
   String? _error;
 
@@ -61,6 +64,7 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
       final results = await Future.wait([
         widget.repository.listAnimals(),
         widget.repository.listRecords(),
+        widget.repository.pendingQueueCount(),
       ]);
       if (!mounted) return;
       setState(() {
@@ -68,6 +72,7 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
             .where((animal) => animal.isFemale)
             .toList();
         _records = results[1] as List<BreedingRecord>;
+        _pendingCount = results[2] as int;
         _isLoading = false;
       });
     } on ApiException catch (error) {
@@ -76,6 +81,30 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
       _setError(error.message);
     } on Exception catch (error) {
       _setError('No se pudo cargar la reproducción: $error');
+    }
+  }
+
+  Future<void> _syncNow() async {
+    if (_isSyncing) return;
+    setState(() => _isSyncing = true);
+    try {
+      final summary = await widget.repository.syncPending();
+      if (!mounted) return;
+      setState(() => _isSyncing = false);
+      if (summary.stoppedOffline) {
+        _showMessage(
+          'Sin conexión. Pendientes sincronizados en este lote: ${summary.syncedCount}.',
+        );
+      } else {
+        _showMessage(
+          'Sincronización finalizada: ${summary.syncedCount} enviados, ${summary.failedCount} con error.',
+        );
+      }
+      await _loadData();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isSyncing = false);
+      _showMessage('Error al sincronizar: $error');
     }
   }
 
@@ -104,7 +133,6 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
         .toList();
   }
 
-  /// Vacas cuyo evento más reciente es una preñez confirmada.
   int get _pregnantCount {
     final latest = <int, BreedingRecord>{};
     for (final record in _records) {
@@ -137,6 +165,10 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
                   icon: Icons.favorite_border,
                   isCompact: isCompact,
                 ),
+                if (AppSession.isOfflineSession || _pendingCount > 0) ...[
+                  const SizedBox(height: 16),
+                  _buildSyncBanner(),
+                ],
                 const SizedBox(height: 28),
                 _buildKpiMetricsRow(),
                 const SizedBox(height: 32),
@@ -145,6 +177,58 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildSyncBanner() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFFDE68A)),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.cloud_off_outlined,
+                color: Color(0xFFB45309),
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Text(
+                AppSession.isOfflineSession
+                    ? 'Modo sin conexión activo · Pendientes en cola: $_pendingCount'
+                    : 'Pendientes por sincronizar en Reproducción: $_pendingCount',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF92400E),
+                ),
+              ),
+            ],
+          ),
+          TextButton.icon(
+            onPressed: _isSyncing ? null : _syncNow,
+            icon: _isSyncing
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.sync, size: 16),
+            label: Text(_isSyncing ? 'Sincronizando...' : 'Sincronizar ahora'),
+          ),
+        ],
       ),
     );
   }
@@ -373,11 +457,13 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
               ),
               DataCell(
                 Text(
-                  item.status,
+                  item.isPendingSync ? 'Pendiente sync' : item.status,
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: primaryColor,
+                    color: item.isPendingSync
+                        ? const Color(0xFFB45309)
+                        : primaryColor,
                   ),
                 ),
               ),
@@ -493,10 +579,18 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
     );
     if (confirmed != true) return;
     try {
-      await widget.repository.deleteRecord(item.id);
+      final result = await widget.repository.deleteRecord(item.id);
+      final pending = await widget.repository.pendingQueueCount();
       if (!mounted) return;
-      setState(() => _records.removeWhere((r) => r.id == item.id));
-      _showMessage('Evento eliminado.');
+      setState(() {
+        _records.removeWhere((r) => r.id == item.id);
+        _pendingCount = pending;
+      });
+      _showMessage(
+        result.queuedOffline
+            ? 'Eliminación guardada en cola para sincronizar.'
+            : 'Evento eliminado.',
+      );
     } on ApiException catch (error) {
       _showMessage(error.message);
     }
@@ -522,20 +616,31 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
             if (!formKey.currentState!.validate()) return;
             setDialogState(() => saving = true);
             try {
-              final created = await widget.repository.createRecord(
+              final selectedAnimal = _females.firstWhere(
+                (a) => a.id == animalId,
+                orElse: () => _females.first,
+              );
+              final result = await widget.repository.createRecord(
                 animalId: animalId,
+                animalTag: selectedAnimal.tag,
+                animalName: selectedAnimal.name,
                 recordType: eventType,
                 recordedAt: eventDate,
                 notes: detalleController.text.trim(),
               );
+              final pending = await widget.repository.pendingQueueCount();
               if (!mounted) return;
-              setState(
-                () =>
-                    _records = [created, ..._records]
-                      ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt)),
-              );
+              setState(() {
+                _records = [result.record, ..._records]
+                  ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt));
+                _pendingCount = pending;
+              });
               if (dialogContext.mounted) Navigator.pop(dialogContext);
-              _showMessage('Evento reproductivo registrado.');
+              _showMessage(
+                result.queuedOffline
+                    ? 'Evento guardado sin conexión; quedará pendiente de sincronizar.'
+                    : 'Evento reproductivo registrado.',
+              );
             } on ApiException catch (error) {
               setDialogState(() => saving = false);
               _showMessage(error.message);
@@ -775,7 +880,7 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
                 ),
               _buildDetailRow(
                 'Estado Actual',
-                item.status,
+                item.isPendingSync ? 'Pendiente sync' : item.status,
                 Icons.info_outline_rounded,
               ),
               const SizedBox(height: 16),

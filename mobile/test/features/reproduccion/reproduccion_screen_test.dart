@@ -1,47 +1,79 @@
+﻿import 'package:gestion_ganadera/core/sync/sync_engine.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gestion_ganadera/features/reproduccion/data/services/breeding_api_service.dart';
 import 'package:gestion_ganadera/features/reproduccion/presentation/screens/reproduccion_screen.dart';
 
 class _FakeBreedingRepository implements BreedingRepository {
-  _FakeBreedingRepository({List<BreedingRecord>? records})
-    : records = records ?? [];
+  _FakeBreedingRepository({
+    List<AnimalOption>? animals,
+    List<BreedingRecord> records = const [],
+  })  : _animals = List<AnimalOption>.of(
+          animals ??
+              [
+                AnimalOption.fromJson({
+                  'id': 1,
+                  'tag_id': 'VACA-1',
+                  'gender': 'HEMBRA',
+                }),
+                AnimalOption.fromJson({
+                  'id': 2,
+                  'tag_id': 'TORO-1',
+                  'gender': 'MACHO',
+                }),
+              ],
+        ),
+        _records = List<BreedingRecord>.of(records);
 
-  final List<AnimalOption> animals = const [
-    AnimalOption(id: 1, tag: 'VACA-1', gender: 'HEMBRA'),
-    AnimalOption(id: 2, tag: 'TORO-1', gender: 'MACHO'),
-  ];
-  final List<BreedingRecord> records;
-  final created = <Map<String, Object?>>[];
+  final List<AnimalOption> _animals;
+  final List<BreedingRecord> _records;
+  final List<Map<String, dynamic>> created = [];
 
   @override
-  Future<List<AnimalOption>> listAnimals() async => animals;
+  Future<List<AnimalOption>> listAnimals() async => _animals;
 
   @override
-  Future<List<BreedingRecord>> listRecords() async => List.of(records);
+  Future<List<BreedingRecord>> listRecords() async => _records;
 
   @override
-  Future<BreedingRecord> createRecord({
+  Future<BreedingCreateResult> createRecord({
     required int animalId,
+    required String animalTag,
+    String? animalName,
     required String recordType,
     required DateTime recordedAt,
     String? notes,
   }) async {
     created.add({'animalId': animalId, 'recordType': recordType});
-    return BreedingRecord(
-      id: created.length,
+    final createdRecord = BreedingRecord(
+      id: 99,
       animalId: animalId,
-      animalTag: 'VACA-1',
+      animalTag: animalTag,
+      animalName: animalName,
       recordType: recordType,
       recordedAt: recordedAt,
-      status: 'En celo',
       notes: notes,
+      status: 'ACTIVO',
     );
+    _records.insert(0, createdRecord);
+    return BreedingCreateResult(record: createdRecord, queuedOffline: false);
   }
 
   @override
-  Future<void> deleteRecord(int id) async =>
-      records.removeWhere((record) => record.id == id);
+  Future<BreedingDeleteResult> deleteRecord(int id) async {
+    _records.removeWhere((r) => r.id == id);
+    return const BreedingDeleteResult(queuedOffline: false);
+  }
+
+  @override
+  Future<int> pendingQueueCount() async => 0;
+
+  @override
+  Future<SyncBatchSummary> syncPending() async => const SyncBatchSummary(
+        syncedCount: 0,
+        failedCount: 0,
+        stoppedOffline: false,
+      );
 }
 
 void main() {
@@ -133,3 +165,9 @@ void main() {
     expect(find.text('Evento reproductivo registrado.'), findsOneWidget);
   });
 }
+
+
+
+
+
+
