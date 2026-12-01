@@ -1,4 +1,6 @@
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/voice/voice_dictation_directory.dart';
+import '../../../../core/widgets/voice_dictation_button.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/network/api_client.dart';
@@ -770,7 +772,13 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
                         controller: detalleController,
                         maxLines: 2,
                         decoration: _formDecoration('Detalle / Observaciones')
-                            .copyWith(hintText: 'Ej. Toro 102, pajilla Gyr'),
+                            .copyWith(
+                              hintText: 'Ej. Toro 102, pajilla Gyr',
+                              suffixIcon: VoiceDictationButton(
+                                controller: detalleController,
+                                fieldContext: VoiceFieldContext.textoLibre,
+                              ),
+                            ),
                       ),
                     ],
                   ),

@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../../core/voice/voice_dictation_directory.dart';
+import '../../../../core/widgets/voice_dictation_button.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/network/api_client.dart';
@@ -794,6 +796,10 @@ class _SanidadScreenState extends State<SanidadScreen> {
                               hintText: vaccine
                                   ? 'Ej. Aftosa / Brucelosis'
                                   : 'Ej. Mastitis / Parasitosis',
+                              suffixIcon: VoiceDictationButton(
+                                controller: diagnosisController,
+                                fieldContext: VoiceFieldContext.causa,
+                              ),
                             ),
                         validator: (v) => v == null || v.trim().isEmpty
                             ? 'Campo obligatorio'
