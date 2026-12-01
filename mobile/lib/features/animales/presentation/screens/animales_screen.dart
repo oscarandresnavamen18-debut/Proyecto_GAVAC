@@ -5,6 +5,8 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/session/app_session.dart';
 import '../../../../core/widgets/feature_page_widgets.dart';
 import '../../../../core/utils/date_format.dart';
+import '../../../../core/voice/voice_dictation_directory.dart';
+import '../../../../core/widgets/voice_dictation_button.dart';
 import '../../data/services/animal_api_service.dart';
 import '../../data/services/potreros_api_service.dart';
 import '../widgets/movimientos_dialogs.dart';
@@ -869,17 +871,32 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: _buildFormField(
-                              controller: chapetaController,
-                              label: 'Chapeta / ID Único *',
-                              hint: 'Ej: 00123',
-                              icon: Icons.sell_outlined,
-                              validator: (value) {
-                                if (value == null || value.trim().isEmpty) {
-                                  return 'Campo obligatorio';
-                                }
-                                return null;
-                              },
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: _buildFormField(
+                                    controller: chapetaController,
+                                    label: 'Chapeta / ID Único *',
+                                    hint: 'Ej: 00123 o CH 250',
+                                    icon: Icons.sell_outlined,
+                                    validator: (value) {
+                                      if (value == null || value.trim().isEmpty) {
+                                        return 'Campo obligatorio';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: VoiceDictationButton(
+                                    controller: chapetaController,
+                                    fieldContext: VoiceFieldContext.chapeta,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(width: 16),

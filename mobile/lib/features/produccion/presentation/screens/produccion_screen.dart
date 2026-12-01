@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/gavac_colors.dart';
+import '../../../../core/voice/voice_dictation_directory.dart';
+import '../../../../core/widgets/voice_dictation_button.dart';
 import '../../../../core/widgets/feature_page_widgets.dart';
 import '../../data/services/production_api_service.dart';
 
@@ -182,11 +184,15 @@ class _ProduccionScreenState extends State<ProduccionScreen> {
                         color: const Color(0xFF1E293B),
                         fontSize: 14,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Leche producida (L)',
                         hintText: 'Ej. 15.5',
                         suffixText: 'L',
-                        prefixIcon: Icon(Icons.water_drop_outlined),
+                        prefixIcon: const Icon(Icons.water_drop_outlined),
+                        suffixIcon: VoiceDictationButton(
+                          controller: _litersController,
+                          fieldContext: VoiceFieldContext.litros,
+                        ),
                       ),
                       validator: (value) => _validateMeasurement(
                         value,
