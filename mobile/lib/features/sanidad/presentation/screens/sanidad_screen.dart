@@ -2,13 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/network/api_client.dart';
+import '../../../../core/session/app_session.dart';
 import '../../../../core/utils/date_format.dart';
 import '../../../../core/widgets/feature_page_widgets.dart';
 import '../../data/services/health_api_service.dart';
 
 const Map<String, String> _statusLabels = {
   'VIGENTE': 'Vigente',
-  'PROXIMO_A_VENCER': 'Próximo a vencer',
+  'PROXIMO_A_VENCER': 'Proximo a vencer',
   'VENCIDO': 'Vencido',
   'EN_TRATAMIENTO': 'En tratamiento',
   'FINALIZADO': 'Finalizado',
@@ -33,6 +34,8 @@ class _SanidadScreenState extends State<SanidadScreen> {
 
   List<AnimalOption> _animals = [];
   List<HealthRecord> _records = [];
+  int _pendingCount = 0;
+  bool _isSyncing = false;
   bool _isLoading = true;
   String? _error;
 
@@ -51,11 +54,13 @@ class _SanidadScreenState extends State<SanidadScreen> {
       final results = await Future.wait([
         widget.repository.listAnimals(),
         widget.repository.listRecords(),
+        widget.repository.pendingQueueCount(),
       ]);
       if (!mounted) return;
       setState(() {
         _animals = results[0] as List<AnimalOption>;
         _records = results[1] as List<HealthRecord>;
+        _pendingCount = results[2] as int;
         _isLoading = false;
       });
     } on ApiException catch (error) {
@@ -64,6 +69,30 @@ class _SanidadScreenState extends State<SanidadScreen> {
       _setError(error.message);
     } on Exception catch (error) {
       _setError('No se pudo cargar la sanidad: $error');
+    }
+  }
+
+  Future<void> _syncNow() async {
+    if (_isSyncing) return;
+    setState(() => _isSyncing = true);
+    try {
+      final summary = await widget.repository.syncPending();
+      if (!mounted) return;
+      setState(() => _isSyncing = false);
+      if (summary.stoppedOffline) {
+        _showMessage(
+          'Sin conexion. Pendientes sincronizados en este lote: ${summary.syncedCount}.',
+        );
+      } else {
+        _showMessage(
+          'Sincronizacion finalizada: ${summary.syncedCount} enviados, ${summary.failedCount} con error.',
+        );
+      }
+      await _loadData();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isSyncing = false);
+      _showMessage('Error al sincronizar: $error');
     }
   }
 
@@ -81,8 +110,6 @@ class _SanidadScreenState extends State<SanidadScreen> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// Último registro de cada vacuna por animal: una vacuna renovada no debe
-  /// seguir generando alertas por su aplicación anterior.
   List<HealthRecord> get _latestVaccines {
     final latest = <String, HealthRecord>{};
     for (final record in _records.where((r) => r.isVaccine)) {
@@ -119,10 +146,14 @@ class _SanidadScreenState extends State<SanidadScreen> {
               children: [
                 FeaturePageBanner(
                   title: 'Control y Sanidad Ganadera',
-                  subtitle: 'Gestión de vacunas, tratamientos y prevención sanitaria.',
+                  subtitle: 'Gestion de vacunas, tratamientos y prevencion sanitaria.',
                   icon: Icons.shield_outlined,
                   isCompact: isCompact,
                 ),
+                if (AppSession.isOfflineSession || _pendingCount > 0) ...[
+                  const SizedBox(height: 16),
+                  _buildSyncBanner(),
+                ],
                 const SizedBox(height: 28),
                 _buildKpiMetricsRow(),
                 const SizedBox(height: 28),
@@ -133,6 +164,58 @@ class _SanidadScreenState extends State<SanidadScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildSyncBanner() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFFDE68A)),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.cloud_off_outlined,
+                color: Color(0xFFB45309),
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Text(
+                AppSession.isOfflineSession
+                    ? 'Modo sin conexion activo · Pendientes en cola: $_pendingCount'
+                    : 'Pendientes por sincronizar en Sanidad: $_pendingCount',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF92400E),
+                ),
+              ),
+            ],
+          ),
+          TextButton.icon(
+            onPressed: _isSyncing ? null : _syncNow,
+            icon: _isSyncing
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.sync, size: 16),
+            label: Text(_isSyncing ? 'Sincronizando...' : 'Sincronizar ahora'),
+          ),
+        ],
       ),
     );
   }
@@ -156,7 +239,7 @@ class _SanidadScreenState extends State<SanidadScreen> {
 
     final cards = [
       _buildKpiCard(
-        title: 'Vacunación Vigente',
+        title: 'Vacunacion Vigente',
         value: coverage,
         subtitle: 'Animales con vacuna vigente',
         icon: Icons.shield_rounded,
@@ -310,7 +393,7 @@ class _SanidadScreenState extends State<SanidadScreen> {
             _buildMessage(
               icon: Icons.folder_open_rounded,
               text: _animals.isEmpty
-                  ? 'Registra primero un animal en el módulo de Registro.'
+                  ? 'Registra primero un animal en el modulo de Registro.'
                   : 'No hay registros sanitarios disponibles',
             )
           else
@@ -331,9 +414,9 @@ class _SanidadScreenState extends State<SanidadScreen> {
           for (final title in const [
             'ANIMAL / CHAPETA',
             'TIPO',
-            'VACUNA / DIAGNÓSTICO',
-            'APLICACIÓN',
-            'PRÓXIMA FECHA',
+            'VACUNA / DIAGNOSTICO',
+            'APLICACION',
+            'PROXIMA FECHA',
             'DOSIS',
             'VETERINARIO',
             'ESTADO',
@@ -384,7 +467,11 @@ class _SanidadScreenState extends State<SanidadScreen> {
               DataCell(_cellText(formatDate(record.nextCheckAt))),
               DataCell(_cellText(record.dose ?? '—')),
               DataCell(_cellText(record.veterinarian ?? '—')),
-              DataCell(_buildStatusBadge(record.status)),
+              DataCell(
+                record.isPendingSync
+                    ? _buildPendingBadge()
+                    : _buildStatusBadge(record.status),
+              ),
               DataCell(
                 IconButton(
                   tooltip: 'Eliminar registro',
@@ -463,6 +550,24 @@ class _SanidadScreenState extends State<SanidadScreen> {
     );
   }
 
+  Widget _buildPendingBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        'Pendiente sync',
+        style: GoogleFonts.plusJakartaSans(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: const Color(0xFFB45309),
+        ),
+      ),
+    );
+  }
+
   Widget _buildStatusBadge(String status) {
     final (bgColor, textColor) = switch (status) {
       'VIGENTE' => (const Color(0xFFECFDF5), const Color(0xFF059669)),
@@ -513,19 +618,26 @@ class _SanidadScreenState extends State<SanidadScreen> {
     );
     if (confirmed != true) return;
     try {
-      await widget.repository.deleteRecord(record.id);
+      final result = await widget.repository.deleteRecord(record.id);
+      final pending = await widget.repository.pendingQueueCount();
       if (!mounted) return;
-      setState(() => _records.removeWhere((r) => r.id == record.id));
-      _showMessage('Registro eliminado.');
+      setState(() {
+        _records.removeWhere((r) => r.id == record.id);
+        _pendingCount = pending;
+      });
+      _showMessage(
+        result.queuedOffline
+            ? 'Eliminacion guardada en cola para sincronizar.'
+            : 'Registro eliminado.',
+      );
     } on ApiException catch (error) {
       _showMessage(error.message);
     }
   }
 
-  /// Formulario para registrar una vacuna o un tratamiento.
   Future<void> _openRecordDialog({required bool vaccine}) async {
     if (_animals.isEmpty) {
-      _showMessage('Registra primero un animal en el módulo de Registro.');
+      _showMessage('Registra primero un animal en el modulo de Registro.');
       return;
     }
     final formKey = GlobalKey<FormState>();
@@ -565,8 +677,14 @@ class _SanidadScreenState extends State<SanidadScreen> {
             if (!formKey.currentState!.validate()) return;
             setDialogState(() => saving = true);
             try {
-              final created = await widget.repository.createRecord(
+              final selectedAnimal = _animals.firstWhere(
+                (a) => a.id == animalId,
+                orElse: () => _animals.first,
+              );
+              final result = await widget.repository.createRecord(
                 animalId: animalId,
+                animalTag: selectedAnimal.tag,
+                animalName: selectedAnimal.name,
                 recordType: vaccine ? 'VACUNA' : 'TRATAMIENTO',
                 diagnosis: diagnosisController.text.trim(),
                 treatment: vaccine ? null : treatmentController.text.trim(),
@@ -575,13 +693,19 @@ class _SanidadScreenState extends State<SanidadScreen> {
                 recordedAt: appliedAt,
                 nextCheckAt: nextAt,
               );
+              final pending = await widget.repository.pendingQueueCount();
               if (!mounted) return;
-              setState(() => _records = [created, ..._records]);
+              setState(() {
+                _records = [result.record, ..._records];
+                _pendingCount = pending;
+              });
               if (dialogContext.mounted) Navigator.pop(dialogContext);
               _showMessage(
-                vaccine
-                    ? 'Vacuna registrada correctamente.'
-                    : 'Tratamiento registrado correctamente.',
+                result.queuedOffline
+                    ? 'Registro guardado sin conexion; quedara pendiente de sincronizar.'
+                    : (vaccine
+                        ? 'Vacuna registrada correctamente.'
+                        : 'Tratamiento registrado correctamente.'),
               );
             } on ApiException catch (error) {
               setDialogState(() => saving = false);
@@ -665,7 +789,7 @@ class _SanidadScreenState extends State<SanidadScreen> {
                         style: _fieldTextStyle(),
                         decoration:
                             _formDecoration(
-                              vaccine ? 'Nombre de Vacuna *' : 'Diagnóstico *',
+                              vaccine ? 'Nombre de Vacuna *' : 'Diagnostico *',
                             ).copyWith(
                               hintText: vaccine
                                   ? 'Ej. Aftosa / Brucelosis'
@@ -681,7 +805,7 @@ class _SanidadScreenState extends State<SanidadScreen> {
                           controller: treatmentController,
                           style: _fieldTextStyle(),
                           decoration: _formDecoration('Medicamento *')
-                              .copyWith(hintText: 'Ej. Antibiótico / Purgante'),
+                              .copyWith(hintText: 'Ej. Antibiotico / Purgante'),
                           validator: (v) => v == null || v.trim().isEmpty
                               ? 'Campo obligatorio'
                               : null,
@@ -723,7 +847,7 @@ class _SanidadScreenState extends State<SanidadScreen> {
                         children: [
                           Expanded(
                             child: _DateField(
-                              label: 'Fecha de aplicación *',
+                              label: 'Fecha de aplicacion *',
                               value: appliedAt,
                               decoration: _formDecoration,
                               textStyle: _fieldTextStyle(),
@@ -734,7 +858,7 @@ class _SanidadScreenState extends State<SanidadScreen> {
                           Expanded(
                             child: _DateField(
                               label: vaccine
-                                  ? 'Próxima dosis'
+                                  ? 'Proxima dosis'
                                   : 'Fin del seguimiento',
                               value: nextAt,
                               decoration: _formDecoration,
@@ -815,7 +939,6 @@ class _SanidadScreenState extends State<SanidadScreen> {
   }
 }
 
-/// Campo de solo lectura que abre un selector de fecha.
 class _DateField extends StatelessWidget {
   const _DateField({
     required this.label,
