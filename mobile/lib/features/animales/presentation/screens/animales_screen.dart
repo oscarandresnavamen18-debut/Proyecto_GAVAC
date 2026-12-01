@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/network/api_client.dart';
+import '../../../../core/session/app_session.dart';
 import '../../../../core/widgets/feature_page_widgets.dart';
 import '../../../../core/utils/date_format.dart';
 import '../../data/services/animal_api_service.dart';
@@ -42,6 +43,8 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
   Map<int, SalidaAnimal> _salidas = {};
   FiltroAnimales _filtro = FiltroAnimales.enFinca;
   String _searchQuery = '';
+  int _pendingCount = 0;
+  bool _isSyncing = false;
   String? _error;
   bool _isLoading = true;
   bool _isSaving = false;
@@ -61,6 +64,28 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
     });
   }
 
+  Future<List<Potrero>> _safeListPotreros() async {
+    try {
+      return await widget.potreros.listPotreros();
+    } on ApiException catch (error) {
+      if (error.statusCode == 0 || AppSession.isOfflineSession) {
+        return const [];
+      }
+      rethrow;
+    }
+  }
+
+  Future<List<SalidaAnimal>> _safeListSalidas() async {
+    try {
+      return await widget.potreros.listSalidas();
+    } on ApiException catch (error) {
+      if (error.statusCode == 0 || AppSession.isOfflineSession) {
+        return const [];
+      }
+      rethrow;
+    }
+  }
+
   Future<void> _loadAnimals() async {
     setState(() {
       _isLoading = true;
@@ -69,8 +94,9 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
     try {
       final results = await Future.wait([
         _repository.listAnimals(),
-        widget.potreros.listPotreros(),
-        widget.potreros.listSalidas(),
+        _safeListPotreros(),
+        _safeListSalidas(),
+        _repository.pendingQueueCount(),
       ]);
       if (!mounted) return;
       setState(() {
@@ -80,6 +106,7 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
           for (final salida in results[2] as List<SalidaAnimal>)
             salida.animalId: salida,
         };
+        _pendingCount = results[3] as int;
         _isLoading = false;
       });
     } on ApiException catch (error) {
@@ -88,6 +115,30 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
       _setLoadError(error.message);
     } on Exception catch (error) {
       _setLoadError('No se pudieron cargar los animales: $error');
+    }
+  }
+
+  Future<void> _syncNow() async {
+    if (_isSyncing) return;
+    setState(() => _isSyncing = true);
+    try {
+      final summary = await _repository.syncPending();
+      if (!mounted) return;
+      setState(() => _isSyncing = false);
+      if (summary.stoppedOffline) {
+        _showMessage(
+          'Sin conexion. Pendientes sincronizados en este lote: ${summary.syncedCount}.',
+        );
+      } else {
+        _showMessage(
+          'Sincronizacion finalizada: ${summary.syncedCount} enviados, ${summary.failedCount} con error.',
+        );
+      }
+      await _loadAnimals();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isSyncing = false);
+      _showMessage('Error al sincronizar: $error');
     }
   }
 
@@ -148,6 +199,10 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildHeader(constraints.maxWidth),
+                      if (AppSession.isOfflineSession || _pendingCount > 0) ...[
+                        const SizedBox(height: 16),
+                        _buildSyncBanner(),
+                      ],
                       const SizedBox(height: 28),
                       _buildKpiMetricsRow(constraints.maxWidth),
                       const SizedBox(height: 32),
@@ -177,6 +232,58 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
       subtitle: 'Control individual del ganado mediante chapeta única.',
       icon: Icons.pets_rounded,
       isCompact: maxWidth < 700,
+    );
+  }
+
+  Widget _buildSyncBanner() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFFDE68A)),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.cloud_off_outlined,
+                color: Color(0xFFB45309),
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Text(
+                AppSession.isOfflineSession
+                    ? 'Modo sin conexion activo · Pendientes en cola: $_pendingCount'
+                    : 'Pendientes por sincronizar en Animales: $_pendingCount',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF92400E),
+                ),
+              ),
+            ],
+          ),
+          TextButton.icon(
+            onPressed: _isSyncing ? null : _syncNow,
+            icon: _isSyncing
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.sync, size: 16),
+            label: Text(_isSyncing ? 'Sincronizando...' : 'Sincronizar ahora'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -444,15 +551,21 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: _colorEstado(animal.estado).$1,
+                            color: animal.isPendingSync
+                                ? const Color(0xFFFFFBEB)
+                                : _colorEstado(animal.estado).$1,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            animal.estadoTexto,
+                            animal.isPendingSync
+                                ? 'Pendiente sync'
+                                : animal.estadoTexto,
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: _colorEstado(animal.estado).$2,
+                              color: animal.isPendingSync
+                                  ? const Color(0xFFB45309)
+                                  : _colorEstado(animal.estado).$2,
                             ),
                           ),
                         ),
@@ -676,10 +789,18 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
     );
     if (confirmed != true) return;
     try {
-      await _repository.deleteAnimal(animal.id);
+      final result = await _repository.deleteAnimal(animal.id);
+      final pending = await _repository.pendingQueueCount();
       if (!mounted) return;
-      setState(() => _animales.removeWhere((a) => a.id == animal.id));
-      _showMessage('Animal eliminado del registro.');
+      setState(() {
+        _animales = _animales.where((a) => a.id != animal.id).toList();
+        _pendingCount = pending;
+      });
+      _showMessage(
+        result.queuedOffline
+            ? 'Eliminacion guardada en cola para sincronizar.'
+            : 'Animal eliminado del registro.',
+      );
     } on ApiException catch (error) {
       _showMessage(error.message);
     }
@@ -975,7 +1096,7 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
       setState(() {
         _isSaving = true;
       });
-      final animal = await _repository.createAnimal(
+      final result = await _repository.createAnimal(
         chapeta: datos['chapeta']! as String,
         raza: datos['raza']! as String,
         sexo: datos['sexo']! as String,
@@ -983,13 +1104,19 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
         pesoKg: datos['pesoKg']! as double,
         loteId: potreroSeleccionado,
       );
+      final pending = await _repository.pendingQueueCount();
       if (!mounted) return;
       setState(() {
-        _animales.insert(0, animal);
+        _animales = [result.animal, ..._animales];
+        _pendingCount = pending;
         _isSaving = false;
       });
-      if (potreroSeleccionado != null) _loadAnimals();
-      _showMessage('Animal registrado correctamente.');
+      if (potreroSeleccionado != null && !result.queuedOffline) _loadAnimals();
+      _showMessage(
+        result.queuedOffline
+            ? 'Animal guardado sin conexion; quedara pendiente de sincronizar.'
+            : 'Animal registrado correctamente.',
+      );
     } on ApiException catch (error) {
       _finishSaveWithError(error.message);
     } on FormatException catch (error) {
@@ -1240,7 +1367,7 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
                         if (!formKey.currentState!.validate()) return;
                         setDialogState(() => saving = true);
                         try {
-                          final updated = await _repository.updateAnimal(
+                          final result = await _repository.updateAnimal(
                             animal.id,
                             chapeta: chapetaController.text.trim(),
                             raza: razaSeleccionada,
@@ -1248,17 +1375,23 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
                             fechaNacimiento: fechaNacimiento,
                             pesoKg: parsePesoKg(pesoController.text)!,
                           );
+                          final pending = await _repository.pendingQueueCount();
                           if (!mounted) return;
                           setState(() {
                             _animales = [
                               for (final a in _animales)
-                                a.id == updated.id ? updated : a,
+                                a.id == result.animal.id ? result.animal : a,
                             ];
+                            _pendingCount = pending;
                           });
                           if (dialogContext.mounted) {
                             Navigator.pop(dialogContext);
                           }
-                          _showMessage('Datos del animal actualizados.');
+                          _showMessage(
+                            result.queuedOffline
+                                ? 'Cambios guardados sin conexion; quedaran pendientes de sincronizar.'
+                                : 'Datos del animal actualizados.',
+                          );
                         } on ApiException catch (error) {
                           setDialogState(() => saving = false);
                           _showMessage(error.message);

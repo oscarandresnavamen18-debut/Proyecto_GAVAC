@@ -1,3 +1,4 @@
+import 'package:gestion_ganadera/core/sync/sync_engine.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gestion_ganadera/features/animales/data/services/animal_api_service.dart';
@@ -423,7 +424,7 @@ class _FakeAnimalRepository implements AnimalRepository {
   final deleted = <int>[];
 
   @override
-  Future<AnimalRecord> updateAnimal(
+  Future<AnimalUpdateResult> updateAnimal(
     int id, {
     required String chapeta,
     required String raza,
@@ -432,38 +433,58 @@ class _FakeAnimalRepository implements AnimalRepository {
     required double pesoKg,
   }) async {
     updates[id] = pesoKg;
-    return AnimalRecord(
-      id: id,
-      chapeta: chapeta,
-      raza: raza,
-      sexo: sexo,
-      fechaNacimiento: fechaNacimiento,
-      pesoKg: pesoKg,
+    return AnimalUpdateResult(
+      animal: AnimalRecord(
+        id: id,
+        chapeta: chapeta,
+        raza: raza,
+        sexo: sexo,
+        fechaNacimiento: fechaNacimiento,
+        pesoKg: pesoKg,
+      ),
+      queuedOffline: false,
     );
   }
 
   @override
-  Future<void> deleteAnimal(int id) async => deleted.add(id);
+  Future<AnimalDeleteResult> deleteAnimal(int id) async {
+    deleted.add(id);
+    return const AnimalDeleteResult(queuedOffline: false);
+  }
 
   @override
   Future<List<AnimalRecord>> listAnimals() async => animals;
 
   @override
-  Future<AnimalRecord> createAnimal({
+  Future<AnimalCreateResult> createAnimal({
     required String chapeta,
     required String raza,
     required String sexo,
     required DateTime fechaNacimiento,
     required double pesoKg,
     int? loteId,
-  }) async => AnimalRecord(
-    id: 9,
-    chapeta: chapeta,
-    raza: raza,
-    sexo: sexo,
-    fechaNacimiento: fechaNacimiento,
-    pesoKg: pesoKg,
-  );
+  }) async =>
+      AnimalCreateResult(
+        animal: AnimalRecord(
+          id: 9,
+          chapeta: chapeta,
+          raza: raza,
+          sexo: sexo,
+          fechaNacimiento: fechaNacimiento,
+          pesoKg: pesoKg,
+        ),
+        queuedOffline: false,
+      );
+
+  @override
+  Future<int> pendingQueueCount() async => 0;
+
+  @override
+  Future<SyncBatchSummary> syncPending() async => const SyncBatchSummary(
+        syncedCount: 0,
+        failedCount: 0,
+        stoppedOffline: false,
+      );
 }
 
 class _RecoveringAnimalRepository implements AnimalRepository {
@@ -471,17 +492,19 @@ class _RecoveringAnimalRepository implements AnimalRepository {
   int loadAttempts = 0;
 
   @override
-  Future<AnimalRecord> updateAnimal(
+  Future<AnimalUpdateResult> updateAnimal(
     int id, {
     required String chapeta,
     required String raza,
     required String sexo,
     required DateTime fechaNacimiento,
     required double pesoKg,
-  }) => throw UnimplementedError();
+  }) =>
+      throw UnimplementedError();
 
   @override
-  Future<void> deleteAnimal(int id) => throw UnimplementedError();
+  Future<AnimalDeleteResult> deleteAnimal(int id) =>
+      throw UnimplementedError();
 
   @override
   Future<List<AnimalRecord>> listAnimals() async {
@@ -491,7 +514,7 @@ class _RecoveringAnimalRepository implements AnimalRepository {
   }
 
   @override
-  Future<AnimalRecord> createAnimal({
+  Future<AnimalCreateResult> createAnimal({
     required String chapeta,
     required String raza,
     required String sexo,
@@ -501,4 +524,14 @@ class _RecoveringAnimalRepository implements AnimalRepository {
   }) async {
     throw UnimplementedError();
   }
+
+  @override
+  Future<int> pendingQueueCount() async => 0;
+
+  @override
+  Future<SyncBatchSummary> syncPending() async => const SyncBatchSummary(
+        syncedCount: 0,
+        failedCount: 0,
+        stoppedOffline: false,
+      );
 }
