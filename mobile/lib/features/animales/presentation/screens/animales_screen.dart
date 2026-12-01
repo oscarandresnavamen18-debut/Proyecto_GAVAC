@@ -616,7 +616,7 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
   Widget _buildSearchField() {
     return TextField(
       controller: _searchController,
-      style: const TextStyle(color: Colors.white, fontSize: 14),
+      style: GoogleFonts.plusJakartaSans(color: const Color(0xFF1E293B), fontSize: 14),
       decoration: InputDecoration(
         hintText: 'Buscar por chapeta...',
         hintStyle: GoogleFonts.plusJakartaSans(
@@ -625,7 +625,7 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
         ),
         prefixIcon: const Icon(
           Icons.search_rounded,
-          color: Colors.white70,
+          color: textMuted,
           size: 20,
         ),
         suffixIcon: _searchQuery.isNotEmpty
@@ -633,14 +633,14 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
                 icon: const Icon(
                   Icons.clear_rounded,
                   size: 18,
-                  color: Colors.white70,
+                  color: textMuted,
                 ),
                 onPressed: _searchController.clear,
                 tooltip: 'Limpiar búsqueda',
               )
             : null,
         filled: true,
-        fillColor: const Color(0xFF1E293B),
+        fillColor: const Color(0xFFF8FAFC),
         contentPadding: const EdgeInsets.symmetric(
           vertical: 14,
           horizontal: 16,

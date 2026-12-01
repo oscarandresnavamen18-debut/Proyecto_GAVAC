@@ -491,7 +491,7 @@ class _SanidadScreenState extends State<SanidadScreen> {
   }
 
   Widget _cellText(String value) =>
-      Text(value, style: GoogleFonts.plusJakartaSans(fontSize: 13));
+      Text(value, style: GoogleFonts.plusJakartaSans(fontSize: 13, color: const Color(0xFF334155)));
 
   Widget _buildTableHeader(String title) {
     return Text(

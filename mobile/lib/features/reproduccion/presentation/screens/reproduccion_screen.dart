@@ -437,13 +437,13 @@ class _ReproduccionScreenState extends State<ReproduccionScreen> {
               DataCell(
                 Text(
                   formatDate(item.recordedAt),
-                  style: GoogleFonts.plusJakartaSans(fontSize: 14),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 14, color: const Color(0xFF1E293B)),
                 ),
               ),
               DataCell(
                 Text(
                   formatDate(item.expectedAt),
-                  style: GoogleFonts.plusJakartaSans(fontSize: 14),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 14, color: const Color(0xFF1E293B)),
                 ),
               ),
               DataCell(
