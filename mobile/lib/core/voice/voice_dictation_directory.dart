@@ -122,6 +122,17 @@ class VoiceDictationDirectory {
     'pario': 'PARTO',
   };
 
+  static const Map<String, String> _healthCatalog = {
+    'mastitis': 'MASTITIS',
+    'aftosa': 'AFTOSA',
+    'fiebre aftosa': 'AFTOSA',
+    'parasitosis': 'PARASITOSIS',
+    'parasitos': 'PARASITOSIS',
+    'brucelosis': 'BRUCELOSIS',
+    'cojera': 'COJERA',
+    'cojo': 'COJERA',
+  };
+
   static String _stripAccentsAndNormalize(String input) {
     return input
         .toLowerCase()
@@ -189,9 +200,17 @@ class VoiceDictationDirectory {
       case VoiceFieldContext.litros:
       case VoiceFieldContext.precio:
         return _parseNumber(clean, allowDecimal: true, allowZero: false);
+      case VoiceFieldContext.causa:
+        final mappedHealth = _parseCatalog(
+          clean,
+          _healthCatalog,
+          allowedValues: allowedValues,
+          expectedHint: 'Diga un diagnostico o vacuna valida, o detalle el motivo.',
+        );
+        if (mappedHealth.matched) return mappedHealth;
+        return _parseCatalogOrPhrase(clean, allowedValues: allowedValues);
       case VoiceFieldContext.potrero:
       case VoiceFieldContext.insumo:
-      case VoiceFieldContext.causa:
         return _parseCatalogOrPhrase(clean, allowedValues: allowedValues);
       case VoiceFieldContext.textoLibre:
         final words = clean
