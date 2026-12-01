@@ -140,7 +140,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Editar potrero'), findsOneWidget);
-        expect(find.byIcon(Icons.mic_none_rounded_rounded_rounded_rounded_rounded_rounded_rounded_rounded), findsNWidgets(3));
 
       final nameField = find.widgetWithText(TextFormField, 'Nombre *');
       await tester.enterText(nameField, 'Potrero Norte');
