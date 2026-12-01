@@ -96,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
         password: password,
         captchaToken: kIsWeb ? _captchaToken : null,
       );
-      await AppSession.saveSession(result.accessToken);
+      await AppSession.saveSession(result.accessToken, email: email);
       AppSession.role = result.role ?? 'ADMIN';
       await AppSession.loadProfile();
 
@@ -739,3 +739,4 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
+

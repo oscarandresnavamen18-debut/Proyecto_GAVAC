@@ -1,4 +1,4 @@
-import '../database/local_sync_queue_store.dart';
+﻿import '../database/local_sync_queue_store.dart';
 import '../network/api_client.dart';
 import '../session/app_session.dart';
 import 'models/sync_queue_item.dart';
@@ -9,11 +9,13 @@ class SyncBatchSummary {
     required this.syncedCount,
     required this.failedCount,
     required this.stoppedOffline,
+    this.reviewCount = 0,
   });
 
   final int syncedCount;
   final int failedCount;
   final bool stoppedOffline;
+  final int reviewCount;
 }
 
 class SyncEngine {
@@ -23,7 +25,26 @@ class SyncEngine {
   final LocalSyncQueueStore _store;
   bool _isSyncing = false;
 
-  Future<SyncBatchSummary> syncPending() async {
+  Future<void> approveForSync(
+    String localId, {
+    Map<String, dynamic>? updatedPayload,
+  }) async {
+    final items = await _store.getAll();
+    for (final item in items) {
+      if (item.localId == localId) {
+        await _store.updateItem(
+          item.copyWith(
+            status: SyncItemStatus.pending,
+            errorMessage: null,
+            payload: updatedPayload ?? item.payload,
+          ),
+        );
+        break;
+      }
+    }
+  }
+
+  Future<SyncBatchSummary> syncPending({int? referenceHeadCount}) async {
     if (_isSyncing) {
       return const SyncBatchSummary(
         syncedCount: 0,
@@ -46,16 +67,36 @@ class SyncEngine {
       final items = await _store.getAll();
       var syncedCount = 0;
       var failedCount = 0;
+      var reviewCount = 0;
 
       for (final item in items) {
         if (item.status == SyncItemStatus.synced) continue;
+        if (item.status == SyncItemStatus.needsReview) {
+          reviewCount++;
+          continue;
+        }
 
-        final validation = SyncPayloadValidator.validate(item);
+        final validation = SyncPayloadValidator.validate(
+          item,
+          referenceHeadCount: referenceHeadCount,
+        );
+
+        if (validation.requiresReview) {
+          await _store.updateItem(
+            item.copyWith(
+              status: SyncItemStatus.needsReview,
+              errorMessage: validation.message,
+            ),
+          );
+          reviewCount++;
+          continue;
+        }
+
         if (!validation.isValid) {
           await _store.updateItem(
             item.copyWith(
               status: SyncItemStatus.error,
-              errorMessage: validation.errorMessage,
+              errorMessage: validation.message,
             ),
           );
           failedCount++;
@@ -85,6 +126,7 @@ class SyncEngine {
             return SyncBatchSummary(
               syncedCount: syncedCount,
               failedCount: failedCount,
+              reviewCount: reviewCount,
               stoppedOffline: true,
             );
           }
@@ -110,6 +152,7 @@ class SyncEngine {
       return SyncBatchSummary(
         syncedCount: syncedCount,
         failedCount: failedCount,
+        reviewCount: reviewCount,
         stoppedOffline: false,
       );
     } finally {

@@ -663,7 +663,7 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
                           style: _font(size: 17, weight: FontWeight.w800),
                         ),
                         Text(
-                          'CABEZAS',
+                          'ANIMALES',
                           style: _font(
                             size: 9.5,
                             weight: FontWeight.w700,
@@ -771,7 +771,7 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
                 keyboardType: TextInputType.number,
                 style: _font(size: 14, weight: FontWeight.w600),
                 decoration: InputDecoration(
-                  labelText: 'Precio pie al día (COP/kg)',
+                  labelText: 'Precio en pie por kilo (COP/kg)',
                   isDense: true,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -784,7 +784,7 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
                 keyboardType: TextInputType.number,
                 style: _font(size: 14, weight: FontWeight.w600),
                 decoration: InputDecoration(
-                  labelText: 'Precio canal al día (COP/kg)',
+                  labelText: 'Precio en canal por kilo (COP/kg)',
                   isDense: true,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -824,7 +824,7 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
                   keyboardType: TextInputType.number,
                   style: _font(size: 14, weight: FontWeight.w600),
                   decoration: InputDecoration(
-                    labelText: 'Precio pie al día (COP/kg)',
+                    labelText: 'Precio en pie por kilo (COP/kg)',
                     isDense: true,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -839,7 +839,7 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
                   keyboardType: TextInputType.number,
                   style: _font(size: 14, weight: FontWeight.w600),
                   decoration: InputDecoration(
-                    labelText: 'Precio canal al día (COP/kg)',
+                    labelText: 'Precio en canal por kilo (COP/kg)',
                     isDense: true,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -934,7 +934,7 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
                     ),
                     const SizedBox(height: 10),
                     _miniMetricBox(
-                      title: 'MARGEN POR KG',
+                      title: 'GANANCIA POR KILO',
                       value:
                           '${margin >= 0 ? '+' : ''}${formatCopCurrency(margin)}/kg',
                       subtitle:
@@ -959,7 +959,7 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: _miniMetricBox(
-                        title: 'MARGEN POR KG',
+                        title: 'GANANCIA POR KILO',
                         value:
                             '${margin >= 0 ? '+' : ''}${formatCopCurrency(margin)}/kg',
                         subtitle:
@@ -1033,7 +1033,7 @@ class _OwnerCommandCenterPageState extends State<OwnerCommandCenterPage> {
     if (farms.isEmpty) return const SizedBox.shrink();
 
     final saleBlock = _simulationBox(
-      title: 'Simular Venta de Ganado',
+      title: 'Simulación de Venta de Ganado',
       subtitle: 'Descuenta cabezas, ajusta costo diario y suma ganancia estimada',
       actionLabel: 'Ejecutar Venta',
       onAction: _applySaleSimulation,
@@ -1348,3 +1348,4 @@ class _CattleRingPainter extends CustomPainter {
     return oldDelegate.farms != farms || oldDelegate.totalHeads != totalHeads;
   }
 }
+

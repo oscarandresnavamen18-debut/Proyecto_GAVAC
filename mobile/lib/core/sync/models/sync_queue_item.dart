@@ -1,4 +1,4 @@
-﻿enum SyncItemStatus { pending, synced, error }
+﻿enum SyncItemStatus { pending, needsReview, synced, error }
 
 class SyncQueueItem {
   const SyncQueueItem({
@@ -24,13 +24,14 @@ class SyncQueueItem {
   SyncQueueItem copyWith({
     SyncItemStatus? status,
     String? errorMessage,
+    Map<String, dynamic>? payload,
   }) =>
       SyncQueueItem(
         localId: localId,
         module: module,
         endpoint: endpoint,
         method: method,
-        payload: payload,
+        payload: payload ?? this.payload,
         createdAtIso: createdAtIso,
         status: status ?? this.status,
         errorMessage: errorMessage,

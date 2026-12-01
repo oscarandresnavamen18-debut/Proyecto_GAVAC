@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/session/app_session.dart';
@@ -160,6 +160,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           onAlerts: _openAlerts,
           isSidebarCollapsed: _isSidebarCollapsed,
           onToggleSidebar: () => setState(() => _isSidebarCollapsed = !_isSidebarCollapsed),
+          onLogout: _confirmLogout,
         ),
         Expanded(
           child: IndexedStack(
@@ -188,3 +189,5 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 }
+
+

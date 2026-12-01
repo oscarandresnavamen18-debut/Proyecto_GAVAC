@@ -9,7 +9,7 @@ backend/          API FastAPI
   app/core/       configuración, base de datos, seguridad, dependencias y permisos
   app/routers/    endpoints por módulo (auth, users, farms, animals, health_records,
                   breeding, production, inventory, reports...)
-  app/services/   correo, reCAPTCHA, proveedores de identidad y reportes PDF/Excel
+  app/services/   correo, reCAPTCHA, proveedores de identidad y reportes PDF/Excel/Word (.docx)
   alembic/        migraciones de la base de datos
   tests/          pruebas (SQLite en memoria)
 mobile/           aplicación Flutter (web, Android, iOS y escritorio)

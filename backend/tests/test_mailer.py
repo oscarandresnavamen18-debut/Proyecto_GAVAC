@@ -1,4 +1,4 @@
-from pydantic import SecretStr
+﻿from pydantic import SecretStr
 
 from app.core.config import settings
 from app.services.mailer import send_password_reset_email
@@ -43,4 +43,6 @@ def test_reset_email_uses_authenticated_starttls(monkeypatch):
     assert ("login", "mailer", "mail-secret") in calls
     message = next(call[1] for call in calls if call[0] == "send")
     assert message["To"] == "user@test.invalid"
-    assert "01234567" in message.get_content()
+    body_part = message.get_body(preferencelist=("plain", "html"))
+    assert body_part is not None
+    assert "01234567" in body_part.get_content()

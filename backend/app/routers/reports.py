@@ -1,4 +1,4 @@
-
+﻿
 from datetime import date
 from typing import Literal
 
@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.deps import current_user
 from app.models import Farm, User, UserRole
+from app.services.report_docx import render_docx, render_general_docx
 from app.services.reports import (
     REPORTS,
     build_general,
@@ -30,7 +31,7 @@ MEDIA_TYPES = {
 def download_report(
     report: Literal["general", "animales", "potreros", "salidas", "sanidad", "reproduccion",
                     "produccion", "insumos"],
-    formato: Literal["pdf", "xlsx"] = Query("pdf"),
+    formato: Literal["pdf", "xlsx", "docx"] = Query("pdf"),
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
 ):
@@ -79,3 +80,4 @@ def download_report(
         media_type=MEDIA_TYPES[formato],
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+

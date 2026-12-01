@@ -623,7 +623,7 @@ class OwnerDashboardSnapshot {
     final newAlert = FinancialAlertItem(
       title: 'Nuevo lote · ${newLot.lotName} (${targetFarm.name})',
       detail:
-          '${formatHeadsCount(heads)} · Peso prom. ${avgWeightKg.toStringAsFixed(0)} kg · Costo/kg ${formatCopCurrency(ckgPerKg)}.',
+          '${formatHeadsCount(heads)} · Peso promedio ${avgWeightKg.toStringAsFixed(0)} kg · Costo por kilo ${formatCopCurrency(ckgPerKg)}.',
       badge: '+${formatHeadsCount(heads)}',
       tone: tone,
     );
@@ -763,7 +763,7 @@ class OwnerExecutiveConstants {
       FinancialAlertItem(
         title: 'Menor inventario · Finca Santa Elena',
         detail:
-            '410 cabezas activas; margen presionado por costo de ${formatCopCurrency(6980)}/kg.',
+            '410 cabezas activas; ganancia ajustada por costo de ${formatCopCurrency(6980)} por kilo.',
         badge: 'Menor inventario',
         tone: MetricTone.warning,
       ),
@@ -788,3 +788,4 @@ class OwnerExecutiveConstants {
     );
   }
 }
+

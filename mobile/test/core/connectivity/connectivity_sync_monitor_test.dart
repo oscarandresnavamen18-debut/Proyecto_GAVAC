@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gestion_ganadera/core/connectivity/connectivity_sync_monitor.dart';
@@ -17,7 +17,7 @@ class _FakeSyncEngine extends SyncEngine {
   int calls = 0;
 
   @override
-  Future<SyncBatchSummary> syncPending() async {
+  Future<SyncBatchSummary> syncPending({int? referenceHeadCount}) async {
     calls++;
     return onSync();
   }
@@ -186,3 +186,4 @@ void main() {
     expect(engine.calls, 1);
   });
 }
+
