@@ -358,7 +358,7 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
                 ),
                 title: Text(
                   potrero.nombre,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
                 ),
                 subtitle: Text(
                   [
