@@ -49,5 +49,23 @@ void main() {
       expect(precio.matched, isTrue);
       expect(precio.normalizedValue, '2500');
     });
+
+    test('normaliza diagnosticos y vacunas del catalogo sanitario', () {
+      final mastitis = VoiceDictationDirectory.parse(
+        'diagnostico mastitis aguda',
+        context: VoiceFieldContext.causa,
+      );
+      expect(mastitis.matched, isTrue);
+      expect(mastitis.normalizedValue, 'MASTITIS');
+
+      final aftosa = VoiceDictationDirectory.parse(
+        'vacuna fiebre aftosa',
+        context: VoiceFieldContext.causa,
+      );
+      expect(aftosa.matched, isTrue);
+      expect(aftosa.normalizedValue, 'AFTOSA');
+
+      expect(VoiceDictationDirectory.catalogSuggestions(VoiceFieldContext.causa), isNotEmpty);
+    });
   });
 }

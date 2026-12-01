@@ -156,11 +156,12 @@ class VoiceDictationDirectory {
         return const ['VACA', 'NOVILLA', 'TORO', 'TERNERA', 'TERNERO'];
       case VoiceFieldContext.eventoReproductivo:
         return const ['CELO', 'INSEMINACION', 'PRENEZ', 'PARTO'];
+      case VoiceFieldContext.causa:
+        return const ['MASTITIS', 'AFTOSA', 'PARASITOSIS', 'BRUCELOSIS', 'COJERA'];
       case VoiceFieldContext.potrero:
       case VoiceFieldContext.insumo:
       case VoiceFieldContext.litros:
       case VoiceFieldContext.precio:
-      case VoiceFieldContext.causa:
       case VoiceFieldContext.textoLibre:
         return const [];
     }
@@ -197,9 +198,6 @@ class VoiceDictationDirectory {
           allowedValues: allowedValues,
           expectedHint: 'Diga un evento valido: celo, inseminacion, prenez o parto.',
         );
-      case VoiceFieldContext.litros:
-      case VoiceFieldContext.precio:
-        return _parseNumber(clean, allowDecimal: true, allowZero: false);
       case VoiceFieldContext.causa:
         final mappedHealth = _parseCatalog(
           clean,
@@ -209,6 +207,9 @@ class VoiceDictationDirectory {
         );
         if (mappedHealth.matched) return mappedHealth;
         return _parseCatalogOrPhrase(clean, allowedValues: allowedValues);
+      case VoiceFieldContext.litros:
+      case VoiceFieldContext.precio:
+        return _parseNumber(clean, allowDecimal: true, allowZero: false);
       case VoiceFieldContext.potrero:
       case VoiceFieldContext.insumo:
         return _parseCatalogOrPhrase(clean, allowedValues: allowedValues);
@@ -218,7 +219,7 @@ class VoiceDictationDirectory {
             .where((w) => w.isNotEmpty && !_fillerWords.contains(w))
             .toList();
         final text = (words.isEmpty ? clean : words.join(' ')).trim();
-        return VoiceParseResult(matched: true, normalizedValue: text);
+        return VoiceParseResult(matched: text.isNotEmpty, normalizedValue: text);
     }
   }
 
