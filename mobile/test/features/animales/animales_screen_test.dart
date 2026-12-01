@@ -365,7 +365,7 @@ class _FakePotrerosRepository implements PotrerosRepository {
   Future<List<SalidaAnimal>> listSalidas() async => [];
 
   @override
-  Future<SalidaAnimal> registrarSalida({
+  Future<SalidaCreateResult> registrarSalida({
     required int animalId,
     required String tipo,
     required DateTime fecha,
@@ -375,25 +375,28 @@ class _FakePotrerosRepository implements PotrerosRepository {
     String? notas,
   }) async {
     salidasRegistradas.add('$animalId|$tipo|$precio');
-    return SalidaAnimal(
-      id: 1,
-      animalId: animalId,
-      chapeta: 'V-$animalId',
-      tipo: tipo,
-      fecha: fecha,
-      precio: precio,
+    return SalidaCreateResult(
+      salida: SalidaAnimal(
+        id: 1,
+        animalId: animalId,
+        chapeta: 'V-$animalId',
+        tipo: tipo,
+        fecha: fecha,
+        precio: precio,
+      ),
+      queuedOffline: false,
     );
   }
 
   @override
-  Future<Potrero> crearPotrero({
+  Future<PotreroSaveResult> crearPotrero({
     required String nombre,
     String? descripcion,
     double? areaHectareas,
   }) => throw UnimplementedError();
 
   @override
-  Future<Potrero> actualizarPotrero(
+  Future<PotreroSaveResult> actualizarPotrero(
     int id, {
     String? nombre,
     String? descripcion,
@@ -402,18 +405,32 @@ class _FakePotrerosRepository implements PotrerosRepository {
   }) => throw UnimplementedError();
 
   @override
-  Future<List<MovimientoPotrero>> moverAnimales({
+  Future<MovimientoCreateResult> moverAnimales({
     required List<int> animalIds,
     required int? destinoId,
     required DateTime fecha,
     String? notas,
-  }) async => [];
+  }) async => const MovimientoCreateResult(
+        movimientos: [],
+        queuedOffline: false,
+      );
 
   @override
   Future<List<MovimientoPotrero>> listMovimientos({int? animalId}) async => [];
 
   @override
-  Future<void> anularSalida(int id) async {}
+  Future<SalidaDeleteResult> anularSalida(int id) async =>
+      const SalidaDeleteResult(queuedOffline: false);
+
+  @override
+  Future<int> pendingQueueCount() async => 0;
+
+  @override
+  Future<SyncBatchSummary> syncPending() async => const SyncBatchSummary(
+        syncedCount: 0,
+        failedCount: 0,
+        stoppedOffline: false,
+      );
 }
 
 class _FakeAnimalRepository implements AnimalRepository {

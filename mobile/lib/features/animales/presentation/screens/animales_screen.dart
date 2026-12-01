@@ -1466,16 +1466,17 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
     );
     if (datos == null) return;
     try {
-      final movimientos = await widget.potreros.moverAnimales(
+      final result = await widget.potreros.moverAnimales(
         animalIds: datos.animalIds,
         destinoId: datos.destinoId,
         fecha: datos.fecha,
         notas: datos.notas,
       );
+      final count = result.movimientos.length;
       _showMessage(
-        movimientos.isEmpty
+        result.movimientos.isEmpty
             ? 'Los animales ya estaban en ese potrero.'
-            : '${movimientos.length} ${movimientos.length == 1 ? 'animal movido' : 'animales movidos'} a ${_nombrePotrero(datos.destinoId)}.',
+            : '$count ${count == 1 ? 'animal movido' : 'animales movidos'} a ${_nombrePotrero(datos.destinoId)}.',
       );
       await _loadAnimals();
     } on ApiException catch (error) {
@@ -1487,7 +1488,7 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
     final datos = await showSalidaDialog(context, chapeta: animal.chapeta);
     if (datos == null) return;
     try {
-      final salida = await widget.potreros.registrarSalida(
+      final result = await widget.potreros.registrarSalida(
         animalId: animal.id,
         tipo: datos.tipo,
         fecha: datos.fecha,
@@ -1497,7 +1498,7 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
         notas: datos.notas,
       );
       _showMessage(
-        '${salida.tipoTexto} de ${animal.chapeta} registrada el ${formatDate(salida.fecha)}.',
+        '${result.salida.tipoTexto} de ${animal.chapeta} registrada el ${formatDate(result.salida.fecha)}.',
       );
       await _loadAnimals();
     } on ApiException catch (error) {

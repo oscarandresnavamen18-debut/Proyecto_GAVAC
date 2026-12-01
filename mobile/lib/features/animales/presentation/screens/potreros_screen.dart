@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/network/api_client.dart';
+import '../../../../core/session/app_session.dart';
 import '../../../../core/theme/gavac_colors.dart';
 import '../../../../core/utils/date_format.dart';
 import '../../data/services/potreros_api_service.dart';
@@ -22,6 +23,8 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
   List<Potrero> _potreros = [];
   List<MovimientoPotrero> _movimientos = [];
   List<SalidaAnimal> _salidas = [];
+  int _pendientes = 0;
+  bool _sincronizando = false;
   bool _cargando = true;
   String? _error;
 
@@ -41,12 +44,14 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
         widget.repository.listPotreros(incluirInactivos: true),
         widget.repository.listMovimientos(),
         widget.repository.listSalidas(),
+        widget.repository.pendingQueueCount(),
       ]);
       if (!mounted) return;
       setState(() {
         _potreros = results[0] as List<Potrero>;
         _movimientos = results[1] as List<MovimientoPotrero>;
         _salidas = results[2] as List<SalidaAnimal>;
+        _pendientes = results[3] as int;
       });
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -55,6 +60,67 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
     } finally {
       if (mounted) setState(() => _cargando = false);
     }
+  }
+
+  Future<void> _sincronizarAhora() async {
+    if (_sincronizando) return;
+    setState(() => _sincronizando = true);
+    try {
+      final summary = await widget.repository.syncPending();
+      if (!mounted) return;
+      setState(() => _sincronizando = false);
+      if (summary.stoppedOffline) {
+        _mensaje(
+          'Sin conexion. Pendientes sincronizados en este lote: ${summary.syncedCount}.',
+        );
+      } else {
+        _mensaje(
+          'Sincronizacion finalizada: ${summary.syncedCount} enviados, ${summary.failedCount} con error.',
+        );
+      }
+      await _cargar();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _sincronizando = false);
+      _mensaje('Error al sincronizar: $error');
+    }
+  }
+
+  Widget _bannerSync() {
+    return Container(
+      width: double.infinity,
+      color: const Color(0xFFFFFBEB),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          Text(
+            AppSession.isOfflineSession
+                ? 'Modo sin conexion activo · Pendientes en cola: $_pendientes'
+                : 'Pendientes por sincronizar en Potreros: $_pendientes',
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF92400E),
+            ),
+          ),
+          TextButton.icon(
+            onPressed: _sincronizando ? null : _sincronizarAhora,
+            icon: _sincronizando
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.sync, size: 16),
+            label: Text(_sincronizando ? 'Sincronizando...' : 'Sincronizar ahora'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _mensaje(String texto) {
@@ -241,11 +307,19 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
                   ],
                 ),
               )
-            : TabBarView(
+            : Column(
                 children: [
-                  _listaPotreros(),
-                  _listaMovimientos(),
-                  _listaSalidas(),
+                  if (AppSession.isOfflineSession || _pendientes > 0)
+                    _bannerSync(),
+                  Expanded(
+                    child: TabBarView(
+                      children: [
+                        _listaPotreros(),
+                        _listaMovimientos(),
+                        _listaSalidas(),
+                      ],
+                    ),
+                  ),
                 ],
               ),
       ),
