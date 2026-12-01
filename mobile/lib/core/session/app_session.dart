@@ -1,4 +1,4 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../network/api_client.dart';
 
@@ -43,9 +43,10 @@ class AppSession {
     try {
       final me = await ApiClient.get('/api/v1/auth/me', token: token) as Map<String, dynamic>;
       userName = me['full_name'] as String? ?? userName;
-      role = me['role'] as String?; farmId = me['farm_id'] as int?;
-    AppSession.permissions = permissions?.toList() ?? const [];
-    isOfflineSession = true;
+      role = me['role'] as String?;
+      farmId = me['farm_id'] as int?;
+      final rawPermissions = me['permissions'] as List<dynamic>? ?? const [];
+      AppSession.permissions = rawPermissions.cast<String>().toList();
       if (farmId != null) {
         final farms = await ApiClient.get('/api/v1/farms', token: token) as List<dynamic>;
         for (final farm in farms) { if (farm is Map<String, dynamic> && farm['id'] == farmId) farmName = farm['name'] as String; }
