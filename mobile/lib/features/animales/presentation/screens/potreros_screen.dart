@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../../core/voice/voice_dictation_directory.dart';
+import '../../../../core/widgets/voice_dictation_button.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/session/app_session.dart';
@@ -146,10 +148,14 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
             children: [
               TextFormField(
                 controller: nombre,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Nombre *',
                   hintText: 'Ej. Potrero La Loma',
-                ),
+                          suffixIcon: VoiceDictationButton(
+                            controller: nombre,
+                            fieldContext: VoiceFieldContext.potrero,
+                          ),
+                        ),
                 validator: (v) => (v ?? '').trim().isEmpty
                     ? 'El nombre es obligatorio'
                     : null,
@@ -159,9 +165,13 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Área (hectáreas)',
-                ),
+                          suffixIcon: VoiceDictationButton(
+                            controller: area,
+                            fieldContext: VoiceFieldContext.litros,
+                          ),
+                        ),
                 validator: (v) {
                   final text = (v ?? '').trim().replaceAll(',', '.');
                   if (text.isEmpty) return null;
@@ -171,10 +181,14 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
               ),
               TextFormField(
                 controller: descripcion,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Descripción',
                   hintText: 'Ej. Pasto estrella, con bebedero',
-                ),
+                          suffixIcon: VoiceDictationButton(
+                            controller: descripcion,
+                            fieldContext: VoiceFieldContext.textoLibre,
+                          ),
+                        ),
               ),
             ],
           ),
