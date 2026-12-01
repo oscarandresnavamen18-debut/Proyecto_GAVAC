@@ -129,4 +129,26 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: c
+          home: PotrerosScreen(repository: repo),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('El Mirador'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.edit_outlined).first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Editar potrero'), findsOneWidget);
+        expect(find.byIcon(Icons.mic_none_rounded_rounded_rounded_rounded_rounded_rounded_rounded), findsNWidgets(3));
+
+      final nameField = find.widgetWithText(TextFormField, 'Nombre *');
+      await tester.enterText(nameField, 'Potrero Norte');
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+
+      expect(repo.updatedCount, 1);
+      expect(find.text('Potrero Norte'), findsOneWidget);
+    },
+  );
+}
