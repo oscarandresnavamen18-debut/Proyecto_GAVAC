@@ -1,4 +1,6 @@
 import 'package:flutter/services.dart';
+import '../../../../core/voice/voice_dictation_directory.dart';
+import '../../../../core/widgets/voice_dictation_button.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -134,10 +136,14 @@ class _InventarioScreenState extends State<InventarioScreen> {
                 TextFormField(
                   controller: _nameController,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Nombre del insumo',
                     hintText: 'Ej. Alimento para ganado',
-                    prefixIcon: Icon(Icons.inventory_2_outlined),
+                    prefixIcon: const Icon(Icons.inventory_2_outlined),
+                    suffixIcon: VoiceDictationButton(
+                      controller: _nameController,
+                      fieldContext: VoiceFieldContext.insumo,
+                    ),
                   ),
                   validator: (value) => value == null || value.trim().isEmpty
                       ? 'Ingresa el nombre del insumo.'
@@ -152,11 +158,15 @@ class _InventarioScreenState extends State<InventarioScreen> {
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                   ],
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Cantidad inicial',
                     hintText: 'Ej. 50',
                     suffixText: 'unidades',
-                    prefixIcon: Icon(Icons.numbers_outlined),
+                    prefixIcon: const Icon(Icons.numbers_outlined),
+                    suffixIcon: VoiceDictationButton(
+                      controller: _quantityController,
+                      fieldContext: VoiceFieldContext.litros,
+                    ),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
