@@ -1,5 +1,8 @@
 ﻿import 'package:material_ui/material_ui.dart';
 
+import 'dart:async';
+
+import '../../../../core/connectivity/connectivity_sync_monitor.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/session/app_session.dart';
 import '../../../administracion/presentation/screens/administracion_screen.dart';
@@ -36,6 +39,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   int _inicioRefresh = 0;
   // Alarmas de la campana (null = cargando o sin respuesta).
   List<Alerta>? _alertas;
+  late final ConnectivitySyncMonitor _syncMonitor;
 
   late final List<Widget Function()> _pageBuilders = [
     () => InicioView(
@@ -61,7 +65,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    _syncMonitor = ConnectivitySyncMonitor(
+      onSyncComplete: (summary) {
+        if (!mounted || summary.syncedCount <= 0) return;
+        final count = summary.syncedCount;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              count == 1
+                  ? 'Conexión restablecida: 1 registro pendiente sincronizado.'
+                  : 'Conexión restablecida: $count registros pendientes sincronizados.',
+            ),
+          ),
+        );
+        setState(() {
+          _inicioRefresh++;
+          if (_pages[DashboardModules.inicio] != null) {
+            _pages[DashboardModules.inicio] = _pageBuilders[DashboardModules.inicio]();
+          }
+        });
+        unawaited(_loadAlerts());
+      },
+    );
+    _syncMonitor.start();
     _loadAlerts();
+  }
+
+  @override
+  void dispose() {
+    _syncMonitor.stop();
+    super.dispose();
   }
 
   /// Carga las alarmas; sin conexión o sin sesión, la campana queda en cero.

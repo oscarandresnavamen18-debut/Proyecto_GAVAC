@@ -127,6 +127,34 @@ class ReportesScreen extends StatelessWidget {
                     title: 'Reportes',
                     subtitle: 'Consulta resúmenes para entender mejor la actividad de tu finca.',
                   ),
+                  if (AppSession.isOfflineSession) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: GavacColors.warningBg,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: GavacColors.warningText.withValues(alpha: 0.3)),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.wifi_off_rounded, color: GavacColors.warningText, size: 20),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Sin conexión: la descarga de reportes requiere internet. Tus registros locales siguen guardados y se subirán al reconectar.',
+                              style: TextStyle(
+                                color: GavacColors.warningText,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 24),
                   if (available.isNotEmpty) ...[
                     FeaturePanel(
@@ -248,7 +276,15 @@ class _ReportCardState extends State<_ReportCard> {
         ),
       );
     } on ApiException catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            error.statusCode == 0
+                ? 'Sin conexión: no se pudo descargar el reporte. Tus datos locales siguen guardados para sincronizar al volver el internet.'
+                : error.message,
+          ),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _downloading = null);
     }
