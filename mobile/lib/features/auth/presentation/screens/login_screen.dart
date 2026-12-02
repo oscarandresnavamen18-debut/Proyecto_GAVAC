@@ -83,6 +83,8 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  static const bool _disableCaptcha = bool.fromEnvironment('DISABLE_RECAPTCHA', defaultValue: false);
+
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -94,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final result = await widget.repository.login(
         email: email,
         password: password,
-        captchaToken: kIsWeb ? _captchaToken : null,
+        captchaToken: (kIsWeb && !_disableCaptcha) ? _captchaToken : null,
       );
       await AppSession.saveSession(result.accessToken, email: email);
       AppSession.role = result.role ?? 'ADMIN';
@@ -445,7 +447,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       const SizedBox(height: 32),
-                      if (kIsWeb) ...[
+                      if (kIsWeb && !_disableCaptcha) ...[
                         _buildCaptcha(),
                         const SizedBox(height: 20),
                       ],
@@ -582,7 +584,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 32),
-              if (kIsWeb) ...[_buildCaptcha(), const SizedBox(height: 20)],
+              if (kIsWeb && !_disableCaptcha) ...[_buildCaptcha(), const SizedBox(height: 20)],
               SizedBox(
                 width: double.infinity,
                 height: 52,

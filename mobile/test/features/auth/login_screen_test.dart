@@ -14,6 +14,7 @@ class _FakeAuthRepository implements AuthRepository {
   Future<AuthResult> login({
     required String email,
     required String password,
+    String? role,
     String? captchaToken,
   }) async {
     logins.add(email);

@@ -38,6 +38,7 @@ abstract interface class AuthRepository {
   Future<AuthResult> login({
     required String email,
     required String password,
+    String? role,
     String? captchaToken,
   });
   Future<AuthResult> register({
@@ -81,11 +82,13 @@ class AuthApiService implements AuthRepository {
   Future<AuthResult> login({
     required String email,
     required String password,
+    String? role,
     String? captchaToken,
   }) async => AuthResult.fromJson(
     await ApiClient.post('$_base/login', {
       'email': _normalizeEmail(email),
       'password': password.trim(),
+      if (role != null && role.trim().isNotEmpty) 'role': role.trim(),
       if (captchaToken != null) 'captcha_token': captchaToken.trim(),
     }),
   );

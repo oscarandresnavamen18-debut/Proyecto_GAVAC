@@ -14,6 +14,7 @@ const _siteKey = String.fromEnvironment(
   defaultValue:  "6LcpyiAuAAAAAGvYdozgsn1XqtQNAOceqFVWQbh7",
 );
 const _viewType = 'gavac-recaptcha-v2';
+const _disableCaptcha = bool.fromEnvironment('DISABLE_RECAPTCHA', defaultValue: false);
 
 @JS('gavacRenderRecaptcha')
 external void _renderRecaptcha(int viewId, String siteKey);
@@ -25,6 +26,9 @@ Widget buildCaptchaWidget({
   required ValueChanged<String?> onToken,
   required ValueChanged<VoidCallback> onResetReady,
 }) {
+  if (_disableCaptcha) {
+    return const SizedBox.shrink();
+  }
   if (_siteKey.isEmpty) {
     return const Text(
       'Falta RECAPTCHA_SITE_KEY. Compila usando --dart-define.',

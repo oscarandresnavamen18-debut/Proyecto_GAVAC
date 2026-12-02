@@ -25,6 +25,84 @@
   </script>
 </head>
 <body>
+  <script>
+    (function () {
+      const pending = new Map();
+      const widgets = new Map();
+
+      function publish(name, detail) {
+        window.dispatchEvent(new CustomEvent(name, { detail: JSON.stringify(detail) }));
+      }
+
+      function findRecaptchaElement(viewId) {
+        const targetId = "gavac-recaptcha-" + viewId;
+        let el = document.getElementById(targetId);
+        if (el) return el;
+
+        const shadowHosts = document.querySelectorAll("flt-glass-pane, flutter-view");
+        for (let i = 0; i < shadowHosts.length; i++) {
+          if (shadowHosts[i].shadowRoot) {
+            el = shadowHosts[i].shadowRoot.getElementById(targetId) ||
+                  shadowHosts[i].shadowRoot.querySelector("#" + targetId);
+            if (el) return el;
+          }
+        }
+
+        return document.querySelector("#" + targetId);
+      }
+
+      function render(viewId) {
+        const element = findRecaptchaElement(viewId);
+        const options = pending.get(viewId);
+        if (!element || !options || !window.grecaptcha || !window.grecaptcha.render || widgets.has(viewId)) return;
+
+        try {
+          const widgetId = window.grecaptcha.render(element, {
+            sitekey: options.siteKey,
+            callback: function (token) {
+              publish("gavacRecaptchaToken", { viewId: viewId, token: token });
+            },
+            "expired-callback": function () {
+              publish("gavacRecaptchaExpired", { viewId: viewId });
+            },
+            "error-callback": function () {
+              publish("gavacRecaptchaError", { viewId: viewId });
+            }
+          });
+          widgets.set(viewId, widgetId);
+        } catch (_) {}
+      }
+
+      window.gavacRecaptchaApiReady = function () {
+        pending.forEach(function (_, viewId) { render(viewId); });
+      };
+
+      window.gavacRenderRecaptcha = function (viewId, siteKey) {
+        if (!siteKey) return;
+        pending.set(viewId, { siteKey: siteKey });
+        let attempts = 0;
+        function tryRender() {
+          const el = findRecaptchaElement(viewId);
+          if (el && window.grecaptcha && window.grecaptcha.render) {
+            render(viewId);
+          } else if (attempts++ < 15) {
+            setTimeout(tryRender, 100);
+          }
+        }
+        tryRender();
+      };
+
+      window.gavacResetRecaptcha = function (viewId) {
+        const widgetId = widgets.get(viewId);
+        if (window.grecaptcha && window.grecaptcha.reset && widgetId !== undefined) {
+          try {
+            window.grecaptcha.reset(widgetId);
+          } catch (_) {}
+        }
+      };
+    })();
+  </script>
+  <script src="https://www.google.com/recaptcha/api.js?onload=gavacRecaptchaApiReady&render=explicit" async defer></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
