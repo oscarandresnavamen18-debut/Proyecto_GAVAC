@@ -42,13 +42,24 @@ class AdminUsuarioModel {
   factory AdminUsuarioModel.fromJson(Map<String, dynamic> json) =>
       AdminUsuarioModel(
         id: json['id'] as int,
-        nombre: json['full_name'] as String,
-        correo: json['email'] as String,
-        fincaId: json['farm_id'] as int?,
-        rol: json['role'] as String,
-        activo: json['is_active'] as bool? ?? true,
-        permisos: (json['permissions'] as List<dynamic>? ?? const [])
+        nombre: (json['full_name'] ?? json['nombre'] ?? '') as String,
+        correo: (json['email'] ?? json['correo'] ?? '') as String,
+        fincaId: (json['farm_id'] ?? json['finca_id']) as int?,
+        rol: (json['role'] ?? json['rol'] ?? 'TRABAJADOR') as String,
+        activo: (json['is_active'] ?? json['activo']) as bool? ?? true,
+        permisos: ((json['permissions'] ?? json['permisos']) as List<dynamic>? ??
+                const [])
             .cast<String>()
             .toList(),
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'full_name': nombre,
+        'email': correo,
+        'farm_id': fincaId,
+        'role': rol,
+        'is_active': activo,
+        'permissions': permisos,
+      };
 }

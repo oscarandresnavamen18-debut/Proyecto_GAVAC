@@ -2,7 +2,9 @@
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/database/local_sync_queue_store.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/session/app_session.dart';
 import '../../../../core/theme/gavac_colors.dart';
 import '../../../../core/voice/voice_dictation_directory.dart';
 import '../../../../core/widgets/feature_page_widgets.dart';
@@ -11,12 +13,15 @@ import '../../../../core/widgets/voice_dictation_button.dart';
 import '../../data/services/production_api_service.dart';
 
 class ProduccionScreen extends StatefulWidget {
-  const ProduccionScreen({
+  ProduccionScreen({
     super.key,
-    this.repository = const ProductionApiService(),
-  });
+    ProductionRepository? repository,
+    LocalSyncQueueStore? queueStore,
+  })  : repository = repository ?? ProductionApiService(queueStore: queueStore),
+        queueStore = queueStore ?? const LocalSyncQueueStore();
 
   final ProductionRepository repository;
+  final LocalSyncQueueStore queueStore;
 
   @override
   State<ProduccionScreen> createState() => _ProduccionScreenState();
@@ -27,6 +32,7 @@ class _ProduccionScreenState extends State<ProduccionScreen> {
   final _weightController = TextEditingController();
   List<AnimalOption> _animals = [];
   List<ProductionRecord> _records = [];
+  int _pendingCount = 0;
   bool _isLoading = true;
   bool _isSaving = false;
   String? _error;
@@ -45,11 +51,20 @@ class _ProduccionScreenState extends State<ProduccionScreen> {
     super.dispose();
   }
 
+  Future<void> _refreshPendingCount() async {
+    final items = await widget.queueStore.getAll();
+    if (!mounted) return;
+    setState(() {
+      _pendingCount = items.where((item) => item.module == 'produccion').length;
+    });
+  }
+
   Future<void> _loadData() async {
     setState(() {
       _isLoading = true;
       _error = null;
     });
+    await _refreshPendingCount();
     try {
       final results = await Future.wait([
         widget.repository.listAnimals(),
@@ -62,6 +77,14 @@ class _ProduccionScreenState extends State<ProduccionScreen> {
         _isLoading = false;
       });
     } on ApiException catch (error) {
+      if (error.statusCode == 0 || AppSession.isOfflineSession) {
+        if (!mounted) return;
+        setState(() {
+          _error = null;
+          _isLoading = false;
+        });
+        return;
+      }
       _setLoadError(error.message);
     } on FormatException catch (error) {
       _setLoadError(error.message);
@@ -208,18 +231,23 @@ class _ProduccionScreenState extends State<ProduccionScreen> {
       _saveError = null;
     });
     try {
-      final records = await widget.repository.createRecords(
+      final result = await widget.repository.createRecords(
         animalId: draft.animalId,
         milkLiters: draft.milkLiters,
         weightKg: draft.weightKg,
       );
+      await _refreshPendingCount();
       if (!mounted) return;
       setState(() {
-        _records.insertAll(0, records);
+        _records.insertAll(0, result.records);
         _isSaving = false;
         _saveError = null;
       });
-      _showMessage('Registro guardado correctamente.');
+      _showMessage(
+        result.queuedOffline
+            ? 'Registro guardado sin conexión; quedará pendiente de sincronizar.'
+            : 'Registro guardado correctamente.',
+      );
     } on ApiException catch (error) {
       _finishSaveWithError(error.message);
     } on FormatException catch (error) {
@@ -270,10 +298,15 @@ class _ProduccionScreenState extends State<ProduccionScreen> {
     if (confirmed != true || !mounted) return;
 
     try {
-      await widget.repository.deleteRecord(record.id);
+      final result = await widget.repository.deleteRecord(record.id);
+      await _refreshPendingCount();
       if (!mounted) return;
       setState(() => _records.removeWhere((item) => item.id == record.id));
-      _showMessage('Registro eliminado.');
+      _showMessage(
+        result.queuedOffline
+            ? 'Eliminación guardada en cola para sincronizar.'
+            : 'Registro eliminado.',
+      );
     } on ApiException catch (error) {
       _showMessage(error.message);
     } on FormatException catch (error) {
@@ -323,6 +356,39 @@ class _ProduccionScreenState extends State<ProduccionScreen> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Widget _buildSyncBanner() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: GavacColors.warningBg,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.sync_outlined,
+            size: 18,
+            color: GavacColors.warningText,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              AppSession.isOfflineSession
+                  ? 'Modo sin conexión activo · Pendientes en cola: $_pendingCount'
+                  : 'Pendientes por sincronizar en Producción: $_pendingCount',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: GavacColors.warningText,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -350,6 +416,10 @@ class _ProduccionScreenState extends State<ProduccionScreen> {
                           icon: Icons.water_drop_outlined,
                           isCompact: isCompact,
                         ),
+                        if (AppSession.isOfflineSession || _pendingCount > 0) ...[
+                          const SizedBox(height: 16),
+                          _buildSyncBanner(),
+                        ],
                         SizedBox(height: isCompact ? 18 : 28),
                         _buildMetrics(isCompact),
                         SizedBox(height: isCompact ? 18 : 28),

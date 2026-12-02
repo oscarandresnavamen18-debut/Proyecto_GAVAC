@@ -1,7 +1,8 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_test/flutter_test.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
 import 'package:gestion_ganadera/features/produccion/data/services/production_api_service.dart';
 import 'package:gestion_ganadera/features/produccion/presentation/screens/produccion_screen.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeProductionRepository implements ProductionRepository {
   _FakeProductionRepository({
@@ -28,7 +29,7 @@ class _FakeProductionRepository implements ProductionRepository {
   }
 
   @override
-  Future<List<ProductionRecord>> createRecords({
+  Future<ProductionCreateResult> createRecords({
     required int animalId,
     double? milkLiters,
     double? weightKg,
@@ -59,17 +60,22 @@ class _FakeProductionRepository implements ProductionRepository {
         ),
     ];
     records.insertAll(0, created);
-    return created;
+    return ProductionCreateResult(records: created, queuedOffline: false);
   }
 
   @override
-  Future<void> deleteRecord(int id) async {
+  Future<ProductionDeleteResult> deleteRecord(int id) async {
     if (deleteFailure != null) throw deleteFailure!;
     records.removeWhere((record) => record.id == id);
+    return const ProductionDeleteResult(queuedOffline: false);
   }
 }
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   testWidgets('production form persists measurements through its repository', (
     WidgetTester tester,
   ) async {
@@ -175,7 +181,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.records, isEmpty);
-    expect(repository.records, isEmpty);
     expect(
       find.text('No se pudo guardar el registro: Exception: sin conexión'),
       findsAtLeastNWidgets(1),
@@ -183,6 +188,7 @@ void main() {
     expect(find.text('Registro guardado correctamente.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
   testWidgets('production delete failures keep the record visible', (
     WidgetTester tester,
   ) async {

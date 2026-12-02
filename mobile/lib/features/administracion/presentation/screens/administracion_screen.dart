@@ -1,3 +1,4 @@
+import '../../../../core/session/app_session.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/network/api_client.dart';
@@ -44,9 +45,7 @@ class _AdministracionScreenState extends State<AdministracionScreen> {
         _fincas = results[0] as List<AdminFincaModel>;
         _usuarios = results[1] as List<AdminUsuarioModel>;
       });
-    } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
-    } on FormatException catch (error) {
+    } on ApiException catch (error) { if (mounted) { if (error.statusCode == 0 || AppSession.isOfflineSession) { _error = null; } else { _error = error.message; } setState(() {}); } } on FormatException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } finally {
       if (mounted) setState(() => _loading = false);

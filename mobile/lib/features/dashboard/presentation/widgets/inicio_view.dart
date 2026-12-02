@@ -59,7 +59,14 @@ class _InicioViewState extends State<InicioView> {
       final summary = await widget.repository.summary();
       if (mounted) setState(() => _summary = summary);
     } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) {
+        if (AppSession.isOfflineSession) {
+          _error = null;
+        } else {
+          _error = error.message;
+        }
+        setState(() {});
+      }
     } on FormatException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } finally {

@@ -47,7 +47,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     () => const AnimalesScreen(),
     () => const SanidadScreen(),
     () => const ReproduccionScreen(),
-    () => const ProduccionScreen(),
+    () => ProduccionScreen(),
     () => const InventarioScreen(),
     () => const ReportesScreen(),
     () => const AdministracionScreen(),
@@ -189,5 +189,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 }
+
 
 
