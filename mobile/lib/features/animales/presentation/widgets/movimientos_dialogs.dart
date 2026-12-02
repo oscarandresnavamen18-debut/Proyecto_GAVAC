@@ -1,6 +1,8 @@
 ﻿import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/gavac_colors.dart';
+import '../../../../core/voice/voice_dictation_directory.dart';
+import '../../../../core/widgets/voice_dictation_button.dart';
 import '../../../../core/utils/date_format.dart';
 import '../../../../core/widgets/gavac_form_dialog.dart';
 import '../../data/services/animal_api_service.dart';
@@ -193,10 +195,7 @@ Future<MoverAnimalesDatos?> showMoverAnimalesDialog(
               TextField(
                 controller: notasController,
                 style: gavacFieldTextStyle(),
-                decoration: gavacFormDecoration(
-                  'Nota',
-                  hintText: 'Ej. Rotación de pastos',
-                ),
+                decoration: gavacFormDecoration('Nota', hintText: 'Ej. Rotación de pastos', suffixIcon: VoiceDictationButton(controller: notasController, fieldContext: VoiceFieldContext.textoLibre)),
               ),
               const SizedBox(height: 12),
               CheckboxListTile(
@@ -315,10 +314,7 @@ Future<SalidaDatos?> showSalidaDialog(
                     controller: precioController,
                     keyboardType: TextInputType.number,
                     style: gavacFieldTextStyle(),
-                    decoration: gavacFormDecoration(
-                      'Precio de venta (\$)',
-                      hintText: 'Ej. 3500000',
-                    ),
+                    decoration: gavacFormDecoration('Precio de venta (\$)', hintText: 'Ej. 3500000', suffixIcon: VoiceDictationButton(controller: precioController, fieldContext: VoiceFieldContext.precio)),
                     validator: (v) {
                       final text = (v ?? '').trim();
                       if (text.isEmpty) return null;
@@ -331,13 +327,13 @@ Future<SalidaDatos?> showSalidaDialog(
                   TextFormField(
                     controller: compradorController,
                     style: gavacFieldTextStyle(),
-                    decoration: gavacFormDecoration('Comprador'),
+                    decoration: gavacFormDecoration('Comprador', suffixIcon: VoiceDictationButton(controller: compradorController, fieldContext: VoiceFieldContext.textoLibre)),
                   ),
                 ] else
                   TextFormField(
                     controller: causaController,
                     style: gavacFieldTextStyle(),
-                    decoration: gavacFormDecoration('Causa de la muerte *'),
+                    decoration: gavacFormDecoration('Causa de la muerte *', suffixIcon: VoiceDictationButton(controller: causaController, fieldContext: VoiceFieldContext.causa)),
                     validator: (v) =>
                         (v ?? '').trim().isEmpty ? 'Indica la causa' : null,
                   ),
@@ -346,7 +342,7 @@ Future<SalidaDatos?> showSalidaDialog(
                   controller: notasController,
                   maxLines: 2,
                   style: gavacFieldTextStyle(),
-                  decoration: gavacFormDecoration('Observaciones'),
+                  decoration: gavacFormDecoration('Observaciones', suffixIcon: VoiceDictationButton(controller: notasController, fieldContext: VoiceFieldContext.textoLibre)),
                 ),
               ],
             ),
@@ -382,3 +378,6 @@ double? _parsePrecio(String text) {
   final value = double.tryParse(cleaned);
   return value != null && value >= 0 ? value : null;
 }
+
+
+

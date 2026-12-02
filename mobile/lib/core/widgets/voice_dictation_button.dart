@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
+import '../theme/gavac_colors.dart';
 import '../voice/voice_dictation_directory.dart';
+import 'gavac_form_dialog.dart';
 
 typedef VoiceCaptureHandler = Future<String?> Function(
   BuildContext context,
@@ -8,7 +10,6 @@ typedef VoiceCaptureHandler = Future<String?> Function(
   List<String> allowedValues,
 );
 
-/// Boton de dictado guiado por directorio interno para formularios.
 class VoiceDictationButton extends StatelessWidget {
   const VoiceDictationButton({
     super.key,
@@ -59,44 +60,50 @@ class VoiceDictationButton extends StatelessWidget {
     final hints = VoiceDictationDirectory.catalogSuggestions(fieldContext);
     return showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Dictado por voz (directorio interno)'),
+      builder: (dialogContext) => GavacFormDialog(
+        title: 'Dictado por voz (directorio interno)',
+        icon: Icons.mic_rounded,
+        iconBgColor: GavacColors.successBg,
+        scrollable: false,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Habla o ingresa el texto dictado segun el campo actual:',
-              style: TextStyle(fontSize: 13),
+              style: gavacFieldTextStyle(),
             ),
             if (hints.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
                 'Ejemplos validos: ${hints.join(', ')}',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: GavacColors.textSecondary,
+                ),
               ),
             ],
             const SizedBox(height: 12),
             TextField(
               controller: input,
               autofocus: true,
-              decoration: const InputDecoration(
+              style: gavacFieldTextStyle(),
+              decoration: gavacFormDecoration(
+                'Texto dictado',
                 hintText: 'Ej. CH 250 o vaca',
+                prefixIcon: Icons.mic_rounded,
               ),
               onSubmitted: (val) => Navigator.pop(dialogContext, val),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, null),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, input.text),
-            child: const Text('Aplicar'),
-          ),
-        ],
+        actions: gavacDialogActions(
+          context: dialogContext,
+          confirmLabel: 'Aplicar',
+          confirmIcon: Icons.check_rounded,
+          onConfirm: () => Navigator.pop(dialogContext, input.text),
+        ),
       ),
     );
   }
@@ -105,7 +112,10 @@ class VoiceDictationButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       tooltip: tooltip,
-      icon: const Icon(Icons.mic_none_rounded),
+      icon: const Icon(
+        Icons.mic_rounded,
+        color: GavacFormDialogTokens.primary,
+      ),
       onPressed: () => _handleTap(context),
     );
   }

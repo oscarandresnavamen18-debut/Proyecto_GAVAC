@@ -62,14 +62,14 @@ class GavacTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: const Color(0xFFE2E8F0),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
         ),
         labelStyle: const TextStyle(
           color: GavacColors.textSecondary,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
         ),
         floatingLabelStyle: const TextStyle(
           color: GavacColors.primary,
@@ -77,14 +77,15 @@ class GavacTheme {
         ),
         hintStyle: const TextStyle(
           color: GavacColors.textMuted,
+          fontWeight: FontWeight.w500,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFCBD5E1), width: 1.5),
+          borderSide: const BorderSide(color: Color(0xFF94A3B8), width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFCBD5E1), width: 1.5),
+          borderSide: const BorderSide(color: Color(0xFF94A3B8), width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),

@@ -7,8 +7,8 @@ class GavacFormDialogTokens {
   static const Color primary = GavacColors.primary;
   static const Color accent = GavacColors.accent;
   static const Color surface = GavacColors.surface;
-  static const Color fieldFill = Color(0xFFF8FAFC);
-  static const Color fieldBorder = Color(0xFFCBD5E1);
+  static const Color fieldFill = Color(0xFFE2E8F0);
+  static const Color fieldBorder = Color(0xFF94A3B8);
   static const Color textPrimary = GavacColors.textPrimary;
   static const Color labelColor = GavacColors.textSecondary;
   static const Color hintColor = GavacColors.textMuted;
@@ -65,31 +65,38 @@ class GavacFormDialog extends StatelessWidget {
         ),
         labelStyle: GoogleFonts.plusJakartaSans(
           color: GavacFormDialogTokens.labelColor,
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
         ),
         floatingLabelStyle: GoogleFonts.plusJakartaSans(
           color: GavacFormDialogTokens.primary,
-          fontSize: 12,
+          fontSize: 13,
           fontWeight: FontWeight.w700,
         ),
         hintStyle: GoogleFonts.plusJakartaSans(
           color: GavacFormDialogTokens.hintColor,
-          fontSize: 13,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: GavacFormDialogTokens.fieldBorder),
+          borderSide: const BorderSide(
+            color: GavacFormDialogTokens.fieldBorder,
+            width: 1.5,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: GavacFormDialogTokens.fieldBorder),
+          borderSide: const BorderSide(
+            color: GavacFormDialogTokens.fieldBorder,
+            width: 1.5,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(
             color: GavacFormDialogTokens.primary,
-            width: 1.5,
+            width: 2,
           ),
         ),
       ),
@@ -145,8 +152,8 @@ class GavacFormDialog extends StatelessWidget {
 TextStyle gavacFieldTextStyle() {
   return GoogleFonts.plusJakartaSans(
     color: GavacFormDialogTokens.textPrimary,
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
   );
 }
 
@@ -164,21 +171,22 @@ InputDecoration gavacFormDecoration(
     floatingLabelBehavior: FloatingLabelBehavior.auto,
     labelStyle: GoogleFonts.plusJakartaSans(
       color: GavacFormDialogTokens.labelColor,
-      fontSize: 13,
-      fontWeight: FontWeight.w600,
+      fontSize: 14,
+      fontWeight: FontWeight.w700,
     ),
     floatingLabelStyle: GoogleFonts.plusJakartaSans(
       color: GavacFormDialogTokens.primary,
-      fontSize: 12,
+      fontSize: 13,
       fontWeight: FontWeight.w700,
     ),
     hintStyle: GoogleFonts.plusJakartaSans(
       color: GavacFormDialogTokens.hintColor,
-      fontSize: 13,
+      fontSize: 14,
+      fontWeight: FontWeight.w500,
     ),
     suffixStyle: GoogleFonts.plusJakartaSans(
       color: GavacFormDialogTokens.labelColor,
-      fontSize: 13,
+      fontSize: 14,
       fontWeight: FontWeight.w600,
     ),
     filled: true,
@@ -190,17 +198,23 @@ InputDecoration gavacFormDecoration(
     suffixIcon: suffixIcon,
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: GavacFormDialogTokens.fieldBorder),
+      borderSide: const BorderSide(
+        color: GavacFormDialogTokens.fieldBorder,
+        width: 1.5,
+      ),
     ),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: GavacFormDialogTokens.fieldBorder),
+      borderSide: const BorderSide(
+        color: GavacFormDialogTokens.fieldBorder,
+        width: 1.5,
+      ),
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
       borderSide: const BorderSide(
         color: GavacFormDialogTokens.primary,
-        width: 1.5,
+        width: 2,
       ),
     ),
   );

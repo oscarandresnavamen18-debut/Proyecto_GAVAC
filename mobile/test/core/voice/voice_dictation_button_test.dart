@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gestion_ganadera/core/voice/voice_dictation_directory.dart';
 import 'package:gestion_ganadera/core/widgets/voice_dictation_button.dart';
@@ -26,7 +26,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byIcon(Icons.mic_none_rounded));
+      await tester.tap(find.byIcon(Icons.mic_rounded));
       await tester.pumpAndSettle();
 
       expect(controller.text, 'CH-250');
@@ -53,7 +53,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byIcon(Icons.mic_none_rounded));
+      await tester.tap(find.byIcon(Icons.mic_rounded));
       await tester.pumpAndSettle();
 
       expect(controller.text, 'VACA');
