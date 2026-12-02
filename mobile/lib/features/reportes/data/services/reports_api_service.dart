@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+﻿import 'dart:typed_data';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/session/app_session.dart';
@@ -8,6 +8,10 @@ enum ReportFormat {
   excel(
     'xlsx',
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ),
+  word(
+    'docx',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   );
 
   const ReportFormat(this.extension, this.mimeType);

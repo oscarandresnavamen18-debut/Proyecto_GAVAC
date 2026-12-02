@@ -1,9 +1,14 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/network/api_client.dart';
+import '../../../../core/theme/gavac_colors.dart';
+import '../../../../core/session/app_session.dart';
 import '../../../../core/widgets/feature_page_widgets.dart';
+import '../../../../core/widgets/gavac_form_dialog.dart';
 import '../../../../core/utils/date_format.dart';
+import '../../../../core/voice/voice_dictation_directory.dart';
+import '../../../../core/widgets/voice_dictation_button.dart';
 import '../../data/services/animal_api_service.dart';
 import '../../data/services/potreros_api_service.dart';
 import '../widgets/movimientos_dialogs.dart';
@@ -42,6 +47,8 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
   Map<int, SalidaAnimal> _salidas = {};
   FiltroAnimales _filtro = FiltroAnimales.enFinca;
   String _searchQuery = '';
+  int _pendingCount = 0;
+  bool _isSyncing = false;
   String? _error;
   bool _isLoading = true;
   bool _isSaving = false;
@@ -61,6 +68,28 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
     });
   }
 
+  Future<List<Potrero>> _safeListPotreros() async {
+    try {
+      return await widget.potreros.listPotreros();
+    } on ApiException catch (error) {
+      if (error.statusCode == 0 || AppSession.isOfflineSession) {
+        return const [];
+      }
+      rethrow;
+    }
+  }
+
+  Future<List<SalidaAnimal>> _safeListSalidas() async {
+    try {
+      return await widget.potreros.listSalidas();
+    } on ApiException catch (error) {
+      if (error.statusCode == 0 || AppSession.isOfflineSession) {
+        return const [];
+      }
+      rethrow;
+    }
+  }
+
   Future<void> _loadAnimals() async {
     setState(() {
       _isLoading = true;
@@ -69,8 +98,9 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
     try {
       final results = await Future.wait([
         _repository.listAnimals(),
-        widget.potreros.listPotreros(),
-        widget.potreros.listSalidas(),
+        _safeListPotreros(),
+        _safeListSalidas(),
+        _repository.pendingQueueCount(),
       ]);
       if (!mounted) return;
       setState(() {
@@ -80,6 +110,7 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
           for (final salida in results[2] as List<SalidaAnimal>)
             salida.animalId: salida,
         };
+        _pendingCount = results[3] as int;
         _isLoading = false;
       });
     } on ApiException catch (error) {
@@ -88,6 +119,30 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
       _setLoadError(error.message);
     } on Exception catch (error) {
       _setLoadError('No se pudieron cargar los animales: $error');
+    }
+  }
+
+  Future<void> _syncNow() async {
+    if (_isSyncing) return;
+    setState(() => _isSyncing = true);
+    try {
+      final summary = await _repository.syncPending();
+      if (!mounted) return;
+      setState(() => _isSyncing = false);
+      if (summary.stoppedOffline) {
+        _showMessage(
+          'Sin conexion. Pendientes sincronizados en este lote: ${summary.syncedCount}.',
+        );
+      } else {
+        _showMessage(
+          'Sincronizacion finalizada: ${summary.syncedCount} enviados, ${summary.failedCount} con error.',
+        );
+      }
+      await _loadAnimals();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isSyncing = false);
+      _showMessage('Error al sincronizar: $error');
     }
   }
 
@@ -148,6 +203,10 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildHeader(constraints.maxWidth),
+                      if (AppSession.isOfflineSession || _pendingCount > 0) ...[
+                        const SizedBox(height: 16),
+                        _buildSyncBanner(),
+                      ],
                       const SizedBox(height: 28),
                       _buildKpiMetricsRow(constraints.maxWidth),
                       const SizedBox(height: 32),
@@ -177,6 +236,58 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
       subtitle: 'Control individual del ganado mediante chapeta única.',
       icon: Icons.pets_rounded,
       isCompact: maxWidth < 700,
+    );
+  }
+
+  Widget _buildSyncBanner() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFFDE68A)),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.cloud_off_outlined,
+                color: Color(0xFFB45309),
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Text(
+                AppSession.isOfflineSession
+                    ? 'Modo sin conexion activo · Pendientes en cola: $_pendingCount'
+                    : 'Pendientes por sincronizar en Animales: $_pendingCount',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF92400E),
+                ),
+              ),
+            ],
+          ),
+          TextButton.icon(
+            onPressed: _isSyncing ? null : _syncNow,
+            icon: _isSyncing
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.sync, size: 16),
+            label: Text(_isSyncing ? 'Sincronizando...' : 'Sincronizar ahora'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -444,15 +555,21 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: _colorEstado(animal.estado).$1,
+                            color: animal.isPendingSync
+                                ? const Color(0xFFFFFBEB)
+                                : _colorEstado(animal.estado).$1,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            animal.estadoTexto,
+                            animal.isPendingSync
+                                ? 'Pendiente sync'
+                                : animal.estadoTexto,
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: _colorEstado(animal.estado).$2,
+                              color: animal.isPendingSync
+                                  ? const Color(0xFFB45309)
+                                  : _colorEstado(animal.estado).$2,
                             ),
                           ),
                         ),
@@ -503,7 +620,7 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
   Widget _buildSearchField() {
     return TextField(
       controller: _searchController,
-      style: const TextStyle(color: Colors.white, fontSize: 14),
+      style: GoogleFonts.plusJakartaSans(color: const Color(0xFF1E293B), fontSize: 14),
       decoration: InputDecoration(
         hintText: 'Buscar por chapeta...',
         hintStyle: GoogleFonts.plusJakartaSans(
@@ -512,7 +629,7 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
         ),
         prefixIcon: const Icon(
           Icons.search_rounded,
-          color: Colors.white70,
+          color: textMuted,
           size: 20,
         ),
         suffixIcon: _searchQuery.isNotEmpty
@@ -520,14 +637,14 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
                 icon: const Icon(
                   Icons.clear_rounded,
                   size: 18,
-                  color: Colors.white70,
+                  color: textMuted,
                 ),
                 onPressed: _searchController.clear,
                 tooltip: 'Limpiar búsqueda',
               )
             : null,
         filled: true,
-        fillColor: const Color(0xFF1E293B),
+        fillColor: const Color(0xFFF8FAFC),
         contentPadding: const EdgeInsets.symmetric(
           vertical: 14,
           horizontal: 16,
@@ -676,10 +793,18 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
     );
     if (confirmed != true) return;
     try {
-      await _repository.deleteAnimal(animal.id);
+      final result = await _repository.deleteAnimal(animal.id);
+      final pending = await _repository.pendingQueueCount();
       if (!mounted) return;
-      setState(() => _animales.removeWhere((a) => a.id == animal.id));
-      _showMessage('Animal eliminado del registro.');
+      setState(() {
+        _animales = _animales.where((a) => a.id != animal.id).toList();
+        _pendingCount = pending;
+      });
+      _showMessage(
+        result.queuedOffline
+            ? 'Eliminacion guardada en cola para sincronizar.'
+            : 'Animal eliminado del registro.',
+      );
     } on ApiException catch (error) {
       _showMessage(error.message);
     }
@@ -697,275 +822,213 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
     int? potreroSeleccionado;
 
     try {
-      final datos = await showDialog<Map<String, Object>>(
+      final datos = await showDialog(
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => StatefulBuilder(
           builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: Colors.white,
-              surfaceTintColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              title: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFECFDF5),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.pets,
-                      color: primaryColor,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    'Registrar Animal',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.w800,
-                      color: primaryColor,
-                      fontSize: 20,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    icon: const Icon(Icons.close, size: 20),
-                    onPressed: () => Navigator.pop(dialogContext),
-                  ),
-                ],
-              ),
-              content: SizedBox(
-                width: 580,
-                child: Form(
-                  key: formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildFormField(
-                              controller: chapetaController,
-                              label: 'Chapeta / ID Único *',
-                              hint: 'Ej: 00123',
-                              icon: Icons.sell_outlined,
-                              validator: (value) {
-                                if (value == null || value.trim().isEmpty) {
-                                  return 'Campo obligatorio';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              isExpanded: true,
-                              style: GoogleFonts.plusJakartaSans(
-                                color: const Color(0xFF1E293B),
-                                fontSize: 14,
-                              ),
-                              initialValue: razaSeleccionada,
-                              dropdownColor: Colors.white,
-                              decoration: _formDecoration('Raza *').copyWith(
-                                prefixIcon: const Icon(
-                                  Icons.dns_outlined,
-                                  size: 18,
-                                  color: accentColor,
+            return GavacFormDialog(
+              title: 'Registrar Animal',
+              icon: Icons.pets,
+              iconBgColor: GavacColors.successBg,
+              maxWidth: 580,
+              content: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: _buildFormField(
+                                  controller: chapetaController,
+                                  label: 'Chapeta / ID Único *',
+                                  hint: 'Ej: 00123 o CH 250',
+                                  icon: Icons.sell_outlined,
+                                  validator: (value) {
+                                    if (value == null || value.trim().isEmpty) {
+                                      return 'Campo obligatorio';
+                                    }
+                                    return null;
+                                  },
                                 ),
                               ),
-                              items: const [
-                                DropdownMenuItem(
-                                  value: 'Holstein',
-                                  child: Text(
-                                    'Holstein',
-                                    style: TextStyle(color: primaryColor),
-                                  ),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'Brahman',
-                                  child: Text(
-                                    'Brahman',
-                                    style: TextStyle(color: primaryColor),
-                                  ),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'Gyr',
-                                  child: Text(
-                                    'Gyr',
-                                    style: TextStyle(color: primaryColor),
-                                  ),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'Angus',
-                                  child: Text(
-                                    'Angus',
-                                    style: TextStyle(color: primaryColor),
-                                  ),
-                                ),
-                              ],
-                              onChanged: (v) =>
-                                  setDialogState(() => razaSeleccionada = v),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: fechaController,
-                              readOnly: true,
-                              decoration:
-                                  _formDecoration('Fecha de Nacimiento *')
-                                      .copyWith(
-                                        prefixIcon: const Icon(
-                                          Icons.calendar_today_outlined,
-                                          size: 18,
-                                          color: accentColor,
-                                        ),
-                                        hintText: 'Seleccione fecha',
-                                      ),
-                              validator: (_) => fechaNacimiento == null
-                                  ? 'Campo obligatorio'
-                                  : null,
-                              onTap: () async {
-                                final selectedDate = await showDatePicker(
-                                  context: context,
-                                  initialDate:
-                                      fechaNacimiento ?? DateTime.now(),
-                                  firstDate: DateTime(1950),
-                                  lastDate: DateTime.now(),
-                                );
-                                if (selectedDate != null) {
-                                  setDialogState(() {
-                                    fechaNacimiento = selectedDate;
-                                    fechaController.text = _formatDate(
-                                      selectedDate,
-                                    );
-                                  });
-                                }
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              isExpanded: true,
-                              style: GoogleFonts.plusJakartaSans(
-                                color: const Color(0xFF1E293B),
-                                fontSize: 14,
-                              ),
-                              initialValue: sexoSeleccionado,
-                              dropdownColor: Colors.white,
-                              decoration: _formDecoration('Sexo *').copyWith(
-                                prefixIcon: const Icon(
-                                  Icons.wc_outlined,
-                                  size: 18,
-                                  color: accentColor,
+                              const SizedBox(width: 4),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: VoiceDictationButton(
+                                  controller: chapetaController,
+                                  fieldContext: VoiceFieldContext.chapeta,
                                 ),
                               ),
-                              items: const [
-                                DropdownMenuItem(
-                                  value: 'Macho',
-                                  child: Text(
-                                    'Macho',
-                                    style: TextStyle(color: primaryColor),
-                                  ),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'Hembra',
-                                  child: Text(
-                                    'Hembra',
-                                    style: TextStyle(color: primaryColor),
-                                  ),
-                                ),
-                              ],
-                              onChanged: (v) =>
-                                  setDialogState(() => sexoSeleccionado = v),
-                            ),
+                            ],
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      _buildFormField(
-                        controller: pesoController,
-                        label: 'Peso actual (kg) *',
-                        hint: 'Ej: 450',
-                        icon: Icons.monitor_weight_outlined,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
                         ),
-                        validator: (value) => parsePesoKg(value) == null
-                            ? 'Ingresa un peso válido, ej: 230'
-                            : null,
-                      ),
-                      if (_potreros.isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        DropdownButtonFormField<int?>(
-                          isExpanded: true,
-                          initialValue: potreroSeleccionado,
-                          dropdownColor: Colors.white,
-                          decoration: _formDecoration('Potrero').copyWith(
-                            prefixIcon: const Icon(
-                              Icons.grass_rounded,
-                              size: 18,
-                              color: accentColor,
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            style: gavacFieldTextStyle(),
+                            initialValue: razaSeleccionada,
+                            dropdownColor: GavacFormDialogTokens.surface,
+                            decoration: gavacFormDecoration(
+                              'Raza *',
+                              prefixIcon: Icons.dns_outlined,
                             ),
+                            items: [
+                              for (final raza in const [
+                                'Holstein',
+                                'Brahman',
+                                'Gyr',
+                                'Angus',
+                              ])
+                                DropdownMenuItem(
+                                  value: raza,
+                                  child: Text(
+                                    raza,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.plusJakartaSans(color: const Color(0xFF1A3A32), fontSize: 14, fontWeight: FontWeight.w500),
+                                  ),
+                                ),
+                            ],
+                            onChanged: (v) =>
+                                setDialogState(() => razaSeleccionada = v),
                           ),
-                          items: [
-                            const DropdownMenuItem<int?>(
-                              value: null,
-                              child: Text('Sin potrero'),
-                            ),
-                            for (final potrero in _potreros)
-                              DropdownMenuItem<int?>(
-                                value: potrero.id,
-                                child: Text(potrero.nombre),
-                              ),
-                          ],
-                          onChanged: (v) =>
-                              setDialogState(() => potreroSeleccionado = v),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextFormField(
+                            controller: fechaController,
+                            readOnly: true,
+                            style: gavacFieldTextStyle(),
+                            decoration: gavacFormDecoration(
+                              'Fecha de Nacimiento *',
+                              hintText: 'Seleccione fecha',
+                              prefixIcon: Icons.calendar_today_outlined,
+                            ),
+                            validator: (_) => fechaNacimiento == null
+                                ? 'Campo obligatorio'
+                                : null,
+                            onTap: () async {
+                              final selectedDate = await showDatePicker(
+                                context: context,
+                                initialDate:
+                                    fechaNacimiento ?? DateTime.now(),
+                                firstDate: DateTime(1950),
+                                lastDate: DateTime.now(),
+                              );
+                              if (selectedDate != null) {
+                                setDialogState(() {
+                                  fechaNacimiento = selectedDate;
+                                  fechaController.text = _formatDate(
+                                    selectedDate,
+                                  );
+                                });
+                              }
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            style: gavacFieldTextStyle(),
+                            initialValue: sexoSeleccionado,
+                            dropdownColor: GavacFormDialogTokens.surface,
+                            decoration: gavacFormDecoration(
+                              'Sexo *',
+                              prefixIcon: Icons.wc_outlined,
+                            ),
+                            items: [
+                              for (final sexo in const ['Macho', 'Hembra'])
+                                DropdownMenuItem(
+                                  value: sexo,
+                                  child: Text(
+                                    sexo,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.plusJakartaSans(color: const Color(0xFF1A3A32), fontSize: 14, fontWeight: FontWeight.w500),
+                                  ),
+                                ),
+                            ],
+                            onChanged: (v) =>
+                                setDialogState(() => sexoSeleccionado = v),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    _buildFormField(
+                      controller: pesoController,
+                      label: 'Peso actual (kg) *',
+                      hint: 'Ej: 450',
+                      icon: Icons.monitor_weight_outlined,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      validator: (value) => parsePesoKg(value) == null
+                          ? 'Ingresa un peso válido, ej: 230'
+                          : null,
+                    ),
+                    if (_potreros.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<int?>(
+                        isExpanded: true,
+                        style: gavacFieldTextStyle(),
+                        initialValue: potreroSeleccionado,
+                        dropdownColor: GavacFormDialogTokens.surface,
+                        decoration: gavacFormDecoration(
+                          'Potrero',
+                          prefixIcon: Icons.grass_rounded,
+                        ),
+                        items: [
+                          DropdownMenuItem<int?>(
+                            value: null,
+                            child: Text(
+                              'Sin potrero',
+                              overflow: TextOverflow.ellipsis,
+                              style: gavacFieldTextStyle(),
+                            ),
+                          ),
+                          for (final potrero in _potreros)
+                            DropdownMenuItem<int?>(
+                              value: potrero.id,
+                              child: Text(
+                                potrero.nombre,
+                                overflow: TextOverflow.ellipsis,
+                                style: gavacFieldTextStyle(),
+                              ),
+                            ),
+                        ],
+                        onChanged: (v) =>
+                            setDialogState(() => potreroSeleccionado = v),
+                      ),
                     ],
-                  ),
+                  ],
                 ),
               ),
-              actions: [
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  icon: const Icon(Icons.close, size: 16),
-                  label: const Text('Cancelar'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: primaryColor,
-                    side: const BorderSide(color: primaryColor),
-                  ),
-                ),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    if (!formKey.currentState!.validate()) return;
-                    Navigator.pop(dialogContext, {
-                      'chapeta': chapetaController.text.trim(),
-                      'raza': razaSeleccionada!,
-                      'sexo': sexoSeleccionado!,
-                      'fechaNacimiento': fechaNacimiento!,
-                      'pesoKg': parsePesoKg(pesoController.text)!,
-                    });
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryColor,
-                    foregroundColor: Colors.white,
-                  ),
-                  icon: const Icon(Icons.save_outlined, size: 16),
-                  label: const Text('Guardar Animal'),
-                ),
-              ],
+              actions: gavacDialogActions(
+                context: dialogContext,
+                confirmLabel: 'Guardar Animal',
+                confirmIcon: Icons.save_outlined,
+                onConfirm: () {
+                  if (!formKey.currentState!.validate()) return;
+                  Navigator.pop(dialogContext, {
+                    'chapeta': chapetaController.text.trim(),
+                    'raza': razaSeleccionada!,
+                    'sexo': sexoSeleccionado!,
+                    'fechaNacimiento': fechaNacimiento!,
+                    'pesoKg': parsePesoKg(pesoController.text)!,
+                  });
+                },
+              ),
             );
           },
         ),
@@ -975,7 +1038,7 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
       setState(() {
         _isSaving = true;
       });
-      final animal = await _repository.createAnimal(
+      final result = await _repository.createAnimal(
         chapeta: datos['chapeta']! as String,
         raza: datos['raza']! as String,
         sexo: datos['sexo']! as String,
@@ -983,13 +1046,19 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
         pesoKg: datos['pesoKg']! as double,
         loteId: potreroSeleccionado,
       );
+      final pending = await _repository.pendingQueueCount();
       if (!mounted) return;
       setState(() {
-        _animales.insert(0, animal);
+        _animales = [result.animal, ..._animales];
+        _pendingCount = pending;
         _isSaving = false;
       });
-      if (potreroSeleccionado != null) _loadAnimals();
-      _showMessage('Animal registrado correctamente.');
+      if (potreroSeleccionado != null && !result.queuedOffline) _loadAnimals();
+      _showMessage(
+        result.queuedOffline
+            ? 'Animal guardado sin conexion; quedara pendiente de sincronizar.'
+            : 'Animal registrado correctamente.',
+      );
     } on ApiException catch (error) {
       _finishSaveWithError(error.message);
     } on FormatException catch (error) {
@@ -1002,7 +1071,6 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
       pesoController.dispose();
     }
   }
-
   void _mostrarModalEditarAnimal(BuildContext context, AnimalRecord animal) {
     final formKey = GlobalKey<FormState>();
     final chapetaController = TextEditingController(text: animal.chapeta);
@@ -1240,7 +1308,7 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
                         if (!formKey.currentState!.validate()) return;
                         setDialogState(() => saving = true);
                         try {
-                          final updated = await _repository.updateAnimal(
+                          final result = await _repository.updateAnimal(
                             animal.id,
                             chapeta: chapetaController.text.trim(),
                             raza: razaSeleccionada,
@@ -1248,17 +1316,23 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
                             fechaNacimiento: fechaNacimiento,
                             pesoKg: parsePesoKg(pesoController.text)!,
                           );
+                          final pending = await _repository.pendingQueueCount();
                           if (!mounted) return;
                           setState(() {
                             _animales = [
                               for (final a in _animales)
-                                a.id == updated.id ? updated : a,
+                                a.id == result.animal.id ? result.animal : a,
                             ];
+                            _pendingCount = pending;
                           });
                           if (dialogContext.mounted) {
                             Navigator.pop(dialogContext);
                           }
-                          _showMessage('Datos del animal actualizados.');
+                          _showMessage(
+                            result.queuedOffline
+                                ? 'Cambios guardados sin conexion; quedaran pendientes de sincronizar.'
+                                : 'Datos del animal actualizados.',
+                          );
                         } on ApiException catch (error) {
                           setDialogState(() => saving = false);
                           _showMessage(error.message);
@@ -1333,16 +1407,17 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
     );
     if (datos == null) return;
     try {
-      final movimientos = await widget.potreros.moverAnimales(
+      final result = await widget.potreros.moverAnimales(
         animalIds: datos.animalIds,
         destinoId: datos.destinoId,
         fecha: datos.fecha,
         notas: datos.notas,
       );
+      final count = result.movimientos.length;
       _showMessage(
-        movimientos.isEmpty
+        result.movimientos.isEmpty
             ? 'Los animales ya estaban en ese potrero.'
-            : '${movimientos.length} ${movimientos.length == 1 ? 'animal movido' : 'animales movidos'} a ${_nombrePotrero(datos.destinoId)}.',
+            : '$count ${count == 1 ? 'animal movido' : 'animales movidos'} a ${_nombrePotrero(datos.destinoId)}.',
       );
       await _loadAnimals();
     } on ApiException catch (error) {
@@ -1354,7 +1429,7 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
     final datos = await showSalidaDialog(context, chapeta: animal.chapeta);
     if (datos == null) return;
     try {
-      final salida = await widget.potreros.registrarSalida(
+      final result = await widget.potreros.registrarSalida(
         animalId: animal.id,
         tipo: datos.tipo,
         fecha: datos.fecha,
@@ -1364,7 +1439,7 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
         notas: datos.notas,
       );
       _showMessage(
-        '${salida.tipoTexto} de ${animal.chapeta} registrada el ${formatDate(salida.fecha)}.',
+        '${result.salida.tipoTexto} de ${animal.chapeta} registrada el ${formatDate(result.salida.fecha)}.',
       );
       await _loadAnimals();
     } on ApiException catch (error) {
@@ -1474,3 +1549,4 @@ class _AnimalesScreenState extends State<AnimalesScreen> {
     );
   }
 }
+

@@ -3,17 +3,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/network/api_client.dart';
-import '../../../../core/theme/gavac_colors.dart';
+import '../../../../core/offline_auth/offline_auth_service.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/session/app_session.dart';
+import '../../../../core/theme/gavac_colors.dart';
 import '../../data/services/auth_api_service.dart';
 import '../widgets/captcha_widget.dart';
 import '../widgets/email_autocomplete_field.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this.repository = const AuthApiService()});
+  const LoginScreen({
+    super.key,
+    this.repository = const AuthApiService(),
+    this.offlineAuthService,
+  });
 
   final AuthRepository repository;
+  final OfflineAuthService? offlineAuthService;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -23,6 +29,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  late final OfflineAuthService _offlineAuthService;
   bool _obscurePassword = true;
   bool _isLoading = false;
   String? _captchaToken;
@@ -31,6 +38,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
+    _offlineAuthService = widget.offlineAuthService ?? OfflineAuthService();
     _loadSavedEmail();
   }
 
@@ -79,16 +87,31 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
+    final email = _emailController.text.trim().replaceAll(' ', '');
+    final password = _passwordController.text;
+
     try {
-      final email = _emailController.text.trim().replaceAll(' ', '');
       final result = await widget.repository.login(
         email: email,
-        password: _passwordController.text,
+        password: password,
         captchaToken: kIsWeb ? _captchaToken : null,
       );
-      await AppSession.saveSession(result.accessToken);
+      await AppSession.saveSession(result.accessToken, email: email);
       AppSession.role = result.role ?? 'ADMIN';
       await AppSession.loadProfile();
+
+      try {
+        await _offlineAuthService.enrollAfterOnlineLogin(
+          email: email,
+          password: password,
+          accessToken: result.accessToken,
+          userName: AppSession.userName,
+          farmName: AppSession.farmName,
+          role: AppSession.role,
+          farmId: AppSession.farmId,
+          permissions: AppSession.permissions ?? const <String>[],
+        );
+      } catch (_) {}
 
       try {
         final prefs = await SharedPreferences.getInstance();
@@ -98,12 +121,47 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
     } on ApiException catch (error) {
+      if (error.statusCode == 0) {
+        final offlineResult = await _offlineAuthService.authenticateOffline(
+          email: email,
+          password: password,
+        );
+        if (offlineResult.success && offlineResult.record != null) {
+          final record = offlineResult.record!;
+          await AppSession.restoreFromOfflineRecord(
+            token: record.accessToken,
+            userName: record.userName,
+            farmName: record.farmName,
+            role: record.role,
+            farmId: record.farmId,
+            permissions: record.permissions,
+          );
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString('gavac_saved_email', email);
+          } catch (_) {}
+
+          if (!mounted) return;
+          Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
+          return;
+        }
+
+        await AppSession.clear();
+        if (!mounted) return;
+        setState(() => _captchaToken = null);
+        _resetCaptcha?.call();
+        _showMessage(
+          offlineResult.message ??
+              'No se pudo conectar con el servicio. Inténtalo de nuevo.',
+        );
+        return;
+      }
+
       await AppSession.clear();
       if (!mounted) return;
       setState(() => _captchaToken = null);
       _resetCaptcha?.call();
       _showMessage(switch (error.statusCode) {
-        0 => 'No se pudo conectar con el servicio. Inténtalo de nuevo.',
         401 => 'Correo o contraseña incorrectos.',
         403 => 'Tu cuenta no está activa o no tiene acceso.',
         _ =>

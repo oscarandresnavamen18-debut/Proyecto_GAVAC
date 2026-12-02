@@ -1,10 +1,10 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 import 'gavac_colors.dart';
 
 class GavacTheme {
   static ThemeData get lightTheme {
-    ThemeData.light().textTheme.copyWith(
+    final baseTextTheme = ThemeData.light().textTheme.copyWith(
       displayLarge: const TextStyle(
         fontSize: 32,
         fontWeight: FontWeight.w900,
@@ -37,6 +37,7 @@ class GavacTheme {
       brightness: Brightness.light,
       primaryColor: GavacColors.primary,
       scaffoldBackgroundColor: GavacColors.background,
+      textTheme: baseTextTheme,
       colorScheme: const ColorScheme.light(
         primary: GavacColors.primary,
         secondary: GavacColors.accent,
@@ -61,22 +62,42 @@ class GavacTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xFFF8FAFC),
+        fillColor: const Color(0xFFE2E8F0),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 16,
+          horizontal: 16,
+          vertical: 14,
+        ),
+        labelStyle: const TextStyle(
+          color: GavacColors.textSecondary,
+          fontWeight: FontWeight.w700,
+        ),
+        floatingLabelStyle: const TextStyle(
+          color: GavacColors.primary,
+          fontWeight: FontWeight.w700,
+        ),
+        hintStyle: const TextStyle(
+          color: GavacColors.textMuted,
+          fontWeight: FontWeight.w500,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: GavacColors.border, width: 1.5),
+          borderSide: const BorderSide(color: Color(0xFF94A3B8), width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: GavacColors.border, width: 1.5),
+          borderSide: const BorderSide(color: Color(0xFF94A3B8), width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: GavacColors.primary, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: GavacColors.dangerText, width: 1.5),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: GavacColors.dangerText, width: 2),
         ),
       ),
     );
@@ -141,16 +162,16 @@ class GavacTheme {
         filled: true,
         fillColor: const Color(0xFF1E293B),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 16,
+          horizontal: 16,
+          vertical: 14,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF334155), width: 1.5),
+          borderSide: const BorderSide(color: Color(0xFF475569), width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF334155), width: 1.5),
+          borderSide: const BorderSide(color: Color(0xFF475569), width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),

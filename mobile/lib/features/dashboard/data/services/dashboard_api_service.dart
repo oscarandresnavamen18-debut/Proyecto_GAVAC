@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../../../core/network/api_client.dart';
 import '../../../../core/session/app_session.dart';
 
@@ -39,6 +43,23 @@ class DashboardSummary {
     alertas: json['alertas'] as int? ?? 0,
   );
 
+  Map<String, dynamic> toJson() => {
+    'farm_name': farmName,
+    'total_animales': totalAnimales,
+    'hembras': hembras,
+    'machos': machos,
+    'peso_promedio_kg': pesoPromedioKg,
+    'animales_en_tratamiento': animalesEnTratamiento,
+    'vacunas_por_vencer': vacunasPorVencer,
+    'vacunas_vencidas': vacunasVencidas,
+    'vacas_gestantes': vacasGestantes,
+    'partos_proximos': partosProximos,
+    'leche_litros_30_dias': lecheLitros30Dias,
+    'leche_promedio_ordeno': lechePromedioOrdeno,
+    'insumos_bajo_minimo': insumosBajoMinimo,
+    'alertas': alertas,
+  };
+
   final String? farmName;
   final int totalAnimales;
   final int hembras;
@@ -48,7 +69,7 @@ class DashboardSummary {
   final int vacunasPorVencer;
   final int vacunasVencidas;
   final int vacasGestantes;
-  // Partos esperados en los próximos 30 días.
+  // Partos esperados en los proximos 30 dias.
   final int partosProximos;
   final double lecheLitros30Dias;
   final double? lechePromedioOrdeno;
@@ -63,15 +84,54 @@ abstract interface class DashboardRepository {
 class DashboardApiService implements DashboardRepository {
   const DashboardApiService();
 
+  String get _cacheKey {
+    final farmPart = AppSession.farmId?.toString() ?? 'default';
+    return 'gavac_dashboard_farm_$farmPart';
+  }
+
+  Future<void> _saveCache(DashboardSummary data) async {
+    try {
+      final prefs = await SharedPreferences.getInstance()
+          ;
+      await prefs.setString(_cacheKey, jsonEncode(data.toJson()));
+    } catch (_) {}
+  }
+
+  Future<DashboardSummary?> _readCache() async {
+    try {
+      final prefs = await SharedPreferences.getInstance()
+          ;
+      final raw = prefs.getString(_cacheKey);
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        return DashboardSummary.fromJson(decoded);
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Future<DashboardSummary> summary() async {
     final token = AppSession.accessToken;
     if (token == null || token.isEmpty) {
+      final cached = await _readCache();
+      if (cached != null) return cached;
       throw const ApiException(401, 'Inicia sesión para ver el resumen.');
     }
-    return DashboardSummary.fromJson(
-      await ApiClient.get('/api/v1/dashboard', token: token)
-          as Map<String, dynamic>,
-    );
+    try {
+      final raw = await ApiClient.get('/api/v1/dashboard', token: token);
+      final parsed = DashboardSummary.fromJson(raw as Map<String, dynamic>);
+      await _saveCache(parsed);
+      return parsed;
+    } on ApiException catch (error) {
+      if (error.statusCode == 0 || AppSession.isOfflineSession) {
+        final cached = await _readCache();
+        if (cached != null) return cached;
+      }
+      rethrow;
+    }
   }
 }

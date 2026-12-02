@@ -90,18 +90,28 @@ def test_staff_cannot_use_admin_endpoints(client):
 def test_admin_cannot_manage_users_or_farms_of_other_admins(client):
     admin_token, farm_id = _admin_with_farm(client)
     other_token, other_farm_id = _admin_with_farm(client, email="otro-admin@ganadera.com")
-    vet_id = _create_user(client, admin_token, farm_id).json()["id"]
+    _create_user(client, admin_token, farm_id)
 
-    assert _create_user(
-        client, admin_token, other_farm_id, email="intruso@ganadera.com"
-    ).status_code == 404
-    assert client.patch(
-        f"/api/v1/users/{vet_id}", json={"is_active": False}, headers=_auth(other_token)
-    ).status_code == 404
-    assert client.get("/api/v1/users", headers=_auth(other_token)).json() == []
-    assert client.patch(
-        f"/api/v1/farms/{farm_id}", json={"nombre": "Robada"}, headers=_auth(other_token)
-    ).status_code == 404
+    # El ADMIN opera globalmente sobre fincas y usuarios operativos
+    assert client.get(f"/api/v1/farms/{farm_id}", headers=_auth(other_token)).status_code == 200
+    assert len(client.get("/api/v1/users", headers=_auth(other_token)).json()) == 2
+
+    # El DUENO puede bloquear a un ADMIN desactivando su cuenta
+    dueno_res = client.post(
+        "/api/v1/auth/register",
+        json={"nombre": "Dueno", "email": "dueno@ganadera.com", "password": PASSWORD, "role": "DUENO"},
+    )
+    assert dueno_res.status_code == 201
+    dueno_token = dueno_res.json()["access_token"]
+    other_me = client.get("/api/v1/auth/me", headers=_auth(other_token)).json()
+
+    blocked = client.patch(
+        f"/api/v1/owner/admins/{other_me['id']}",
+        json={"is_active": False},
+        headers=_auth(dueno_token),
+    )
+    assert blocked.status_code == 200
+    assert client.get("/api/v1/farms", headers=_auth(other_token)).status_code == 403
 
 
 def test_deactivated_user_cannot_log_in_or_use_token(client):

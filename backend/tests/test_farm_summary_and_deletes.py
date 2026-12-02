@@ -89,7 +89,18 @@ def test_eliminar_animal(client_extra):
 def test_otro_usuario_no_puede_eliminar(client_extra):
     h1 = _registrar(client_extra, "a@test.com")
     h2 = _registrar(client_extra, "b@test.com")
-    _, animal = _crear_finca_y_animal(client_extra, h1)
-    client_extra.post("/api/v1/farms", json={"nombre": "Otra finca"}, headers=h2)
-    r = client_extra.delete(f"/api/v1/animals/{animal['id']}", headers=h2)
+    farm, animal = _crear_finca_y_animal(client_extra, h1)
+
+    f2 = client_extra.post("/api/v1/farms", json={"nombre": "Finca Ajena"}, headers=h1).json()
+    client_extra.post("/api/v1/users", json={
+        "nombre": "Vet Ajeno", "email": "vet-ajeno@test.com", "password": "clave-segura-123",
+        "role": "VETERINARIO", "farm_id": f2["id"], "permisos": ["registro"]
+    }, headers=h1)
+    vet_tok = client_extra.post("/api/v1/auth/login", json={
+        "email": "vet-ajeno@test.com", "password": "clave-segura-123"
+    }).json()["access_token"]
+    r = client_extra.delete(f"/api/v1/animals/{animal['id']}", headers={"Authorization": f"Bearer {vet_tok}"})
     assert r.status_code == 403
+
+    r_admin = client_extra.get(f"/api/v1/animals/{animal['id']}", headers=h2)
+    assert r_admin.status_code == 200

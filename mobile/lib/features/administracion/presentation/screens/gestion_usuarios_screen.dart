@@ -1,6 +1,9 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/gavac_colors.dart';
+import '../../../../core/voice/voice_dictation_directory.dart';
+import '../../../../core/widgets/gavac_form_dialog.dart';
+import '../../../../core/widgets/voice_dictation_button.dart';
 import '../../data/models/finca_model.dart';
 import '../../data/models/usuario_model.dart';
 import '../../data/services/admin_api_service.dart';
@@ -128,10 +131,8 @@ class _GestionUsuariosAdminScreenState
                 children: [
                   TextFormField(
                     controller: nombreController,
-                    decoration: const InputDecoration(
-                      labelText: 'Nombre completo',
-                      hintText: 'Ej. Juan Pérez',
-                    ),
+                    style: gavacFieldTextStyle(),
+                    decoration: gavacFormDecoration('Nombre completo', hintText: 'Ej. Juan Pérez', prefixIcon: Icons.person_outline, suffixIcon: VoiceDictationButton(controller: nombreController, fieldContext: VoiceFieldContext.textoLibre)),
                     validator: (v) => v == null || v.trim().isEmpty
                         ? 'El nombre es obligatorio'
                         : null,
@@ -141,10 +142,8 @@ class _GestionUsuariosAdminScreenState
                     controller: correoController,
                     enabled: esNuevo,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Correo electrónico',
-                      hintText: 'juan@finca.com',
-                    ),
+                    style: gavacFieldTextStyle(),
+                    decoration: gavacFormDecoration('Correo electrónico', hintText: 'juan@finca.com', prefixIcon: Icons.email_outlined, suffixIcon: esNuevo ? VoiceDictationButton(controller: correoController, fieldContext: VoiceFieldContext.textoLibre) : null),
                     validator: (v) {
                       if (v == null || v.trim().isEmpty) {
                         return 'El correo es obligatorio';
@@ -157,12 +156,8 @@ class _GestionUsuariosAdminScreenState
                   TextFormField(
                     controller: passwordController,
                     obscureText: true,
-                    decoration: InputDecoration(
-                      labelText: esNuevo
-                          ? 'Contraseña inicial'
-                          : 'Nueva contraseña (opcional)',
-                      helperText: 'Mínimo 8 caracteres',
-                    ),
+                    style: gavacFieldTextStyle(),
+                    decoration: gavacFormDecoration(esNuevo ? 'Contraseña inicial' : 'Nueva contraseña (opcional)', hintText: 'Mínimo 8 caracteres', prefixIcon: Icons.lock_outline),
                     validator: (v) {
                       final valor = v ?? '';
                       if (esNuevo && valor.isEmpty) {
@@ -583,3 +578,5 @@ class _GestionUsuariosAdminScreenState
     );
   }
 }
+
+

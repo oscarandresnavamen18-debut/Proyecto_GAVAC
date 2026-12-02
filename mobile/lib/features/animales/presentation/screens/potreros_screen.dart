@@ -1,8 +1,12 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/network/api_client.dart';
+import '../../../../core/session/app_session.dart';
 import '../../../../core/theme/gavac_colors.dart';
 import '../../../../core/utils/date_format.dart';
+import '../../../../core/voice/voice_dictation_directory.dart';
+import '../../../../core/widgets/gavac_form_dialog.dart';
+import '../../../../core/widgets/voice_dictation_button.dart';
 import '../../data/services/potreros_api_service.dart';
 
 /// Potreros de la finca, historial de movimientos y salidas de animales.
@@ -22,6 +26,8 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
   List<Potrero> _potreros = [];
   List<MovimientoPotrero> _movimientos = [];
   List<SalidaAnimal> _salidas = [];
+  int _pendientes = 0;
+  bool _sincronizando = false;
   bool _cargando = true;
   String? _error;
 
@@ -41,12 +47,14 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
         widget.repository.listPotreros(incluirInactivos: true),
         widget.repository.listMovimientos(),
         widget.repository.listSalidas(),
+        widget.repository.pendingQueueCount(),
       ]);
       if (!mounted) return;
       setState(() {
         _potreros = results[0] as List<Potrero>;
         _movimientos = results[1] as List<MovimientoPotrero>;
         _salidas = results[2] as List<SalidaAnimal>;
+        _pendientes = results[3] as int;
       });
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -55,6 +63,67 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
     } finally {
       if (mounted) setState(() => _cargando = false);
     }
+  }
+
+  Future<void> _sincronizarAhora() async {
+    if (_sincronizando) return;
+    setState(() => _sincronizando = true);
+    try {
+      final summary = await widget.repository.syncPending();
+      if (!mounted) return;
+      setState(() => _sincronizando = false);
+      if (summary.stoppedOffline) {
+        _mensaje(
+          'Sin conexion. Pendientes sincronizados en este lote: ${summary.syncedCount}.',
+        );
+      } else {
+        _mensaje(
+          'Sincronizacion finalizada: ${summary.syncedCount} enviados, ${summary.failedCount} con error.',
+        );
+      }
+      await _cargar();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _sincronizando = false);
+      _mensaje('Error al sincronizar: $error');
+    }
+  }
+
+  Widget _bannerSync() {
+    return Container(
+      width: double.infinity,
+      color: const Color(0xFFFFFBEB),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          Text(
+            AppSession.isOfflineSession
+                ? 'Modo sin conexion activo · Pendientes en cola: $_pendientes'
+                : 'Pendientes por sincronizar en Potreros: $_pendientes',
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF92400E),
+            ),
+          ),
+          TextButton.icon(
+            onPressed: _sincronizando ? null : _sincronizarAhora,
+            icon: _sincronizando
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.sync, size: 16),
+            label: Text(_sincronizando ? 'Sincronizando...' : 'Sincronizar ahora'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _mensaje(String texto) {
@@ -71,8 +140,11 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
     );
     final guardar = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(potrero == null ? 'Nuevo potrero' : 'Editar potrero'),
+      builder: (dialogContext) => GavacFormDialog(
+        title: potrero == null ? 'Nuevo potrero' : 'Editar potrero',
+        icon: Icons.grass_rounded,
+        iconBgColor: GavacColors.successBg,
+        maxWidth: 480,
         content: Form(
           key: formKey,
           child: Column(
@@ -80,21 +152,32 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
             children: [
               TextFormField(
                 controller: nombre,
-                decoration: const InputDecoration(
-                  labelText: 'Nombre *',
+                style: gavacFieldTextStyle(),
+                decoration: gavacFormDecoration(
+                  'Nombre *',
                   hintText: 'Ej. Potrero La Loma',
+                  suffixIcon: VoiceDictationButton(
+                    controller: nombre,
+                    fieldContext: VoiceFieldContext.potrero,
+                  ),
                 ),
                 validator: (v) => (v ?? '').trim().isEmpty
                     ? 'El nombre es obligatorio'
                     : null,
               ),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: area,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: const InputDecoration(
-                  labelText: 'Área (hectáreas)',
+                style: gavacFieldTextStyle(),
+                decoration: gavacFormDecoration(
+                  'Área (hectáreas)',
+                  suffixIcon: VoiceDictationButton(
+                    controller: area,
+                    fieldContext: VoiceFieldContext.litros,
+                  ),
                 ),
                 validator: (v) {
                   final text = (v ?? '').trim().replaceAll(',', '.');
@@ -103,30 +186,32 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
                   return value == null || value <= 0 ? 'Área no válida' : null;
                 },
               ),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: descripcion,
-                decoration: const InputDecoration(
-                  labelText: 'Descripción',
+                style: gavacFieldTextStyle(),
+                decoration: gavacFormDecoration(
+                  'Descripción',
                   hintText: 'Ej. Pasto estrella, con bebedero',
+                  suffixIcon: VoiceDictationButton(
+                    controller: descripcion,
+                    fieldContext: VoiceFieldContext.textoLibre,
+                  ),
                 ),
               ),
             ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(dialogContext, true);
-              }
-            },
-            child: const Text('Guardar'),
-          ),
-        ],
+        actions: gavacDialogActions(
+          context: dialogContext,
+          confirmLabel: 'Guardar',
+          confirmIcon: Icons.save_outlined,
+          onConfirm: () {
+            if (formKey.currentState!.validate()) {
+              Navigator.pop(dialogContext, true);
+            }
+          },
+        ),
       ),
     );
     if (guardar != true) return;
@@ -241,11 +326,19 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
                   ],
                 ),
               )
-            : TabBarView(
+            : Column(
                 children: [
-                  _listaPotreros(),
-                  _listaMovimientos(),
-                  _listaSalidas(),
+                  if (AppSession.isOfflineSession || _pendientes > 0)
+                    _bannerSync(),
+                  Expanded(
+                    child: TabBarView(
+                      children: [
+                        _listaPotreros(),
+                        _listaMovimientos(),
+                        _listaSalidas(),
+                      ],
+                    ),
+                  ),
                 ],
               ),
       ),
@@ -284,7 +377,7 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
                 ),
                 title: Text(
                   potrero.nombre,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
                 ),
                 subtitle: Text(
                   [
@@ -372,7 +465,7 @@ class _PotrerosScreenState extends State<PotrerosScreen> {
         return ListTile(
           leading: Icon(
             s.esVenta ? Icons.sell_outlined : Icons.heart_broken_outlined,
-            color: s.esVenta ? const Color(0xFF2563EB) : Colors.grey,
+            color: s.esVenta ? GavacColors.infoText : GavacColors.textMuted,
           ),
           title: Text('${s.tipoTexto} · ${s.chapeta}'),
           subtitle: Text([formatDate(s.fecha), ...detalle].join(' · ')),
@@ -396,3 +489,4 @@ String _miles(double value) {
   }
   return buffer.toString();
 }
+

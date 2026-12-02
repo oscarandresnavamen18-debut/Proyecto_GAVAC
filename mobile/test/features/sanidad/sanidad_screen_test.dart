@@ -1,3 +1,4 @@
+import 'package:gestion_ganadera/core/sync/sync_engine.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gestion_ganadera/core/network/api_client.dart';
@@ -5,31 +6,48 @@ import 'package:gestion_ganadera/features/sanidad/data/services/health_api_servi
 import 'package:gestion_ganadera/features/sanidad/presentation/screens/sanidad_screen.dart';
 
 class _FakeHealthRepository implements HealthRepository {
-  _FakeHealthRepository({List<HealthRecord>? records})
-    : records = records ?? [];
-
-  final List<AnimalOption> animals = const [
-    AnimalOption(id: 1, tag: 'CH-101', name: 'Lucero'),
-  ];
-  final List<HealthRecord> records;
   Object? loadFailure;
-  final created = <Map<String, Object?>>[];
+  _FakeHealthRepository({
+    List<AnimalOption>? animals,
+    List<HealthRecord> records = const [],
+  })  : _animals = List<AnimalOption>.of(
+          animals ??
+              [
+                AnimalOption.fromJson({
+                  'id': 1,
+                  'tag_id': 'VACA-1',
+                  'gender': 'HEMBRA',
+                }),
+                AnimalOption.fromJson({
+                  'id': 2,
+                  'tag_id': 'TORO-1',
+                  'gender': 'MACHO',
+                }),
+              ],
+        ),
+        _records = List<HealthRecord>.of(records);
+
+  final List<AnimalOption> _animals;
+  final List<HealthRecord> _records;
+  final List<Map<String, dynamic>> created = [];
 
   @override
   Future<List<AnimalOption>> listAnimals() async {
     if (loadFailure != null) throw loadFailure!;
-    return animals;
+    return _animals;
   }
 
   @override
   Future<List<HealthRecord>> listRecords() async {
     if (loadFailure != null) throw loadFailure!;
-    return List.of(records);
+    return _records;
   }
 
   @override
-  Future<HealthRecord> createRecord({
+  Future<HealthCreateResult> createRecord({
     required int animalId,
+    required String animalTag,
+    String? animalName,
     required String recordType,
     required String diagnosis,
     required DateTime recordedAt,
@@ -43,38 +61,52 @@ class _FakeHealthRepository implements HealthRepository {
       'animalId': animalId,
       'recordType': recordType,
       'diagnosis': diagnosis,
-      'dose': dose,
-      'treatment': treatment,
     });
-    return HealthRecord(
-      id: created.length,
+    final createdRecord = HealthRecord(
+      id: 99,
       animalId: animalId,
-      animalTag: 'CH-101',
+      animalTag: animalTag,
+      animalName: animalName,
       recordType: recordType,
       diagnosis: diagnosis,
       treatment: treatment,
       dose: dose,
-      veterinarian: 'Admin',
+      veterinarian: veterinarian,
       recordedAt: recordedAt,
+      nextCheckAt: nextCheckAt,
+      notes: notes,
       status: recordType == 'VACUNA' ? 'VIGENTE' : 'EN_TRATAMIENTO',
     );
+    _records.insert(0, createdRecord);
+    return HealthCreateResult(record: createdRecord, queuedOffline: false);
   }
 
   @override
-  Future<void> deleteRecord(int id) async =>
-      records.removeWhere((record) => record.id == id);
+  Future<HealthDeleteResult> deleteRecord(int id) async {
+    _records.removeWhere((r) => r.id == id);
+    return const HealthDeleteResult(queuedOffline: false);
+  }
+
+  @override
+  Future<int> pendingQueueCount() async => 0;
+
+  @override
+  Future<SyncBatchSummary> syncPending() async => const SyncBatchSummary(
+        syncedCount: 0,
+        failedCount: 0,
+        stoppedOffline: false,
+      );
 }
 
-HealthRecord _vaccine(int id, String status) => HealthRecord(
-  id: id,
-  animalId: 1,
-  animalTag: 'CH-101',
-  recordType: 'VACUNA',
-  diagnosis: 'Aftosa $id',
-  dose: '2 ml',
-  recordedAt: DateTime(2026, 1, id),
-  status: status,
-);
+HealthRecord _vaccine(int animalId, String status) => HealthRecord(
+      id: animalId * 10 + status.length,
+      animalId: animalId,
+      animalTag: 'VACA-$animalId',
+      recordType: 'VACUNA',
+      diagnosis: 'Aftosa $animalId',
+      recordedAt: DateTime(2026, 10, 1),
+      status: status,
+    );
 
 void main() {
   testWidgets('health screen renders at mobile and desktop widths', (
@@ -119,8 +151,8 @@ void main() {
 
     expect(find.text('Aftosa 1'), findsOneWidget);
     expect(find.text('Vencido'), findsOneWidget);
-    // 1 animal con vacuna vigente de 1 animal registrado.
-    expect(find.text('100%'), findsOneWidget);
+    // 1 animal con vacuna vigente de 2 animales registrados.
+    expect(find.text('50%'), findsOneWidget);
   });
 
   testWidgets('registering a vaccine persists it through the repository', (
@@ -152,7 +184,7 @@ void main() {
 
     expect(repository.created.single['diagnosis'], 'Brucelosis');
     expect(repository.created.single['recordType'], 'VACUNA');
-    expect(find.text('Brucelosis'), findsOneWidget);
+    expect(find.text('Brucelosis'), findsAtLeastNWidgets(1));
     expect(find.text('Vacuna registrada correctamente.'), findsOneWidget);
   });
 

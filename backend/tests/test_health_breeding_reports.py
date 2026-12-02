@@ -151,7 +151,12 @@ def test_health_records_are_isolated_between_farms(client):
         headers=_auth(token),
     ).json()["id"]
 
-    other, _ = _admin_farm(client, email="otro@ganadera.com")
+    other_farm = client.post("/api/v1/farms", json={"nombre": "Finca Vecina"}, headers=_auth(token)).json()["id"]
+    client.post("/api/v1/users", json={
+        "nombre": "Vet Vecino", "email": "vet-vecino@ganadera.com", "password": PASSWORD,
+        "role": "VETERINARIO", "farm_id": other_farm
+    }, headers=_auth(token))
+    other = client.post("/api/v1/auth/login", json={"email": "vet-vecino@ganadera.com", "password": PASSWORD}).json()["access_token"]
     assert client.get("/api/v1/health-records", headers=_auth(other)).json() == []
     assert client.post(
         "/api/v1/health-records",

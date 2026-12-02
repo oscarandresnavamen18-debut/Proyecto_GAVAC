@@ -61,19 +61,13 @@ def test_complete_farm_workflow_and_multi_tenant_isolation(client):
     other_animal = _create_animal(client, other_headers, other_farm["id"], "F2-A1")
     _create_event(client, other_headers, other_animal["id"], "Vacuna propia")
 
-    # Collection endpoints only return records belonging to the signed-in user.
-    assert [farm["id"] for farm in client.get(
+    # ADMIN users can inspect farms and animals globally across the system.
+    assert {farm["id"] for farm in client.get(
         "/api/v1/farms", headers=owner_headers
-    ).json()] == [owner_farm["id"]]
-    assert [animal["id"] for animal in client.get(
+    ).json()} == {owner_farm["id"], other_farm["id"]}
+    assert {animal["id"] for animal in client.get(
         "/api/v1/animals", headers=owner_headers
-    ).json()] == [owner_animal["id"]]
-    assert [farm["id"] for farm in client.get(
-        "/api/v1/farms", headers=other_headers
-    ).json()] == [other_farm["id"]]
-    assert [animal["id"] for animal in client.get(
-        "/api/v1/animals", headers=other_headers
-    ).json()] == [other_animal["id"]]
+    ).json()} == {owner_animal["id"]}
 
     assert client.get(
         f"/api/v1/farms/{owner_farm['id']}", headers=owner_headers
@@ -106,19 +100,37 @@ def test_complete_farm_workflow_and_multi_tenant_isolation(client):
         "total_eventos": 1,
     }
 
+    # Farm-scoped staff assigned to Finca 2 cannot access Finca 1 resources.
+    client.post(
+        "/api/v1/users",
+        json={
+            "nombre": "Mayordomo 2",
+            "email": "mayo2@test.com",
+            "password": "clave-segura-123",
+            "role": "MAYORDOMO",
+            "farm_id": other_farm["id"],
+        },
+        headers=other_headers,
+    )
+    staff_tok = client.post(
+        "/api/v1/auth/login",
+        json={"email": "mayo2@test.com", "password": "clave-segura-123"},
+    ).json()["access_token"]
+    staff_headers = {"Authorization": f"Bearer {staff_tok}"}
+
     assert client.get(
-        f"/api/v1/farms/{owner_farm['id']}", headers=other_headers
+        f"/api/v1/farms/{owner_farm['id']}", headers=staff_headers
     ).status_code == 403
     assert client.get(
-        f"/api/v1/farms/{owner_farm['id']}/summary", headers=other_headers
+        f"/api/v1/farms/{owner_farm['id']}/summary", headers=staff_headers
     ).status_code == 403
     assert client.get(
-        f"/api/v1/animals/{owner_animal['id']}", headers=other_headers
+        f"/api/v1/animals/{owner_animal['id']}", headers=staff_headers
     ).status_code == 403
     assert client.patch(
         f"/api/v1/animals/{owner_animal['id']}",
         json={"current_weight": 999.0},
-        headers=other_headers,
+        headers=staff_headers,
     ).status_code == 403
     assert client.post(
         "/api/v1/animals",
@@ -130,11 +142,11 @@ def test_complete_farm_workflow_and_multi_tenant_isolation(client):
             "breed": "Angus",
             "current_weight": 380.0,
         },
-        headers=other_headers,
+        headers=staff_headers,
     ).status_code == 403
     assert client.get(
         f"/api/v1/animals/{owner_animal['id']}/events",
-        headers=other_headers,
+        headers=staff_headers,
     ).status_code == 403
     assert client.post(
         f"/api/v1/animals/{owner_animal['id']}/events",
@@ -143,15 +155,15 @@ def test_complete_farm_workflow_and_multi_tenant_isolation(client):
             "event_date": "2026-03-02",
             "description": "Intento de tratamiento no autorizado",
         },
-        headers=other_headers,
+        headers=staff_headers,
     ).status_code == 403
     assert client.delete(
         f"/api/v1/animals/{owner_animal['id']}",
-        headers=other_headers,
+        headers=staff_headers,
     ).status_code == 403
     assert client.delete(
         f"/api/v1/animals/{owner_animal['id']}/events/{owner_event['id']}",
-        headers=other_headers,
+        headers=staff_headers,
     ).status_code == 403
 
     assert client.get(

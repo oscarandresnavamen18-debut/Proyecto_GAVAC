@@ -26,7 +26,7 @@ void main() {
       expect(find.text('MESA EJECUTIVA'), findsOneWidget);
       expect(find.text('PATRIMONIO EN PIE'), findsOneWidget);
 
-      await tester.tap(find.text('30D'));
+      await tester.tap(find.text('30 días'));
       await tester.pumpAndSettle();
 
       expect(find.text('Simular Creación de Lote'), findsNothing);

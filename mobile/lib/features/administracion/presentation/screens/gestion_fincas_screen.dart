@@ -1,6 +1,9 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/gavac_colors.dart';
+import '../../../../core/voice/voice_dictation_directory.dart';
+import '../../../../core/widgets/voice_dictation_button.dart';
+import '../../../../core/widgets/gavac_form_dialog.dart';
 import '../../../../core/session/app_session.dart';
 import '../../data/models/finca_model.dart';
 import '../../data/services/admin_api_service.dart';
@@ -88,10 +91,7 @@ class _GestionFincasAdminScreenState extends State<GestionFincasAdminScreen> {
               children: [
                 TextFormField(
                   controller: nombreController,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre de la Finca',
-                    hintText: 'Ej. Hato San José',
-                  ),
+                  decoration: gavacFormDecoration('Nombre de la Finca', hintText: 'Ej. Hato San José', suffixIcon: VoiceDictationButton(controller: nombreController, fieldContext: VoiceFieldContext.textoLibre)),
                   validator: (v) => v == null || v.trim().isEmpty
                       ? 'El nombre es obligatorio'
                       : null,
@@ -99,10 +99,7 @@ class _GestionFincasAdminScreenState extends State<GestionFincasAdminScreen> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: ubicacionController,
-                  decoration: const InputDecoration(
-                    labelText: 'Ubicación',
-                    hintText: 'Ej. Vereda El Silencio, Meta',
-                  ),
+                  decoration: gavacFormDecoration('Ubicación', hintText: 'Ej. Vereda El Silencio, Meta', suffixIcon: VoiceDictationButton(controller: ubicacionController, fieldContext: VoiceFieldContext.textoLibre)),
                   validator: (v) => v == null || v.trim().isEmpty
                       ? 'La ubicación es obligatoria'
                       : null,
@@ -221,7 +218,7 @@ class _GestionFincasAdminScreenState extends State<GestionFincasAdminScreen> {
                   const SizedBox(height: 4),
                   Text(
                     'Ubicación: ${finca.ubicacion.isEmpty ? 'Sin ubicación' : finca.ubicacion}',
-                    style: const TextStyle(color: Colors.grey),
+                    style: const TextStyle(color: GavacColors.textSecondary, fontWeight: FontWeight.w500),
                   ),
                   if (esActiva) ...[
                     const SizedBox(height: 4),
@@ -337,3 +334,6 @@ class _GestionFincasAdminScreenState extends State<GestionFincasAdminScreen> {
     );
   }
 }
+
+
+

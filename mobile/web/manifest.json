@@ -1,11 +1,11 @@
-{
-    "name": "gestion_ganadera",
-    "short_name": "gestion_ganadera",
+﻿{
+    "name": "GAVAC — Gestión Ganadera Inteligente",
+    "short_name": "GAVAC",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#2E6B57",
+    "theme_color": "#2E6B57",
+    "description": "Gestión Ganadera Inteligente con operación local y sincronización automática.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -132,10 +132,10 @@ class _Header extends StatelessWidget {
       spacing: 16,
       runSpacing: 16,
       children: [
-        Column(
+        const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Inicio',
               style: TextStyle(
                 fontSize: 28,
@@ -143,10 +143,10 @@ class _Header extends StatelessWidget {
                 color: GavacColors.primary,
               ),
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: 4),
             Text(
               'Resumen general de tu finca',
-              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+              style: TextStyle(fontSize: 14, color: GavacColors.textSecondary),
             ),
           ],
         ),
@@ -415,10 +415,10 @@ class _StatCard extends StatelessWidget {
             const SizedBox(height: 20),
             Text(
               title,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: Colors.grey[600],
+                color: GavacColors.textSecondary,
                 letterSpacing: 0.5,
               ),
             ),
@@ -436,7 +436,7 @@ class _StatCard extends StatelessWidget {
               detail,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              style: const TextStyle(fontSize: 12, color: GavacColors.textSecondary),
             ),
           ],
         ),
@@ -518,9 +518,9 @@ class _Averages extends StatelessWidget {
                       children: [
                         Text(
                           label,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 12,
-                            color: Colors.grey[600],
+                            color: GavacColors.textSecondary,
                           ),
                         ),
                         Text(
@@ -542,3 +542,5 @@ class _Averages extends StatelessWidget {
     );
   }
 }
+
+

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+﻿from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -16,9 +16,6 @@ def get_authorized_farm(db: Session, user: User, farm_id: int) -> Farm:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Finca no encontrada")
     if user.role in (UserRole.DUENO, UserRole.ADMIN):
-        if farm.owner_id != user.id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, detail="No tienes acceso a esta finca")
         return farm
     if user.farm_id is None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
@@ -31,16 +28,19 @@ def get_authorized_farm(db: Session, user: User, farm_id: int) -> Farm:
 
 def get_owned_farm(db: Session, admin: User, farm_id: int) -> Farm:
     farm = db.get(Farm, farm_id)
-    if farm is None or farm.owner_id != admin.id:
+    if farm is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Finca no encontrada")
+    if admin.role not in (UserRole.DUENO, UserRole.ADMIN) and farm.owner_id != admin.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="No tienes acceso a esta finca")
     return farm
 
 
 @router.get("", response_model=list[FarmRead])
 def list_farms(db: Session = Depends(get_db), user: User = Depends(current_user)):
     if user.role in (UserRole.DUENO, UserRole.ADMIN):
-        query = select(Farm).where(Farm.owner_id == user.id).order_by(Farm.id)
+        query = select(Farm).order_by(Farm.id)
         return db.scalars(query).all()
     if user.farm_id is None:
         return []

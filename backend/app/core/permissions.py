@@ -1,5 +1,4 @@
-
-"""Permisos por módulo de GAVAC."""
+﻿"""Permisos por módulo de GAVAC."""
 
 from app.models import User, UserRole
 
@@ -21,8 +20,8 @@ DEFAULT_PERMISSIONS: dict[UserRole, tuple[str, ...]] = {
 
 
 def effective_permissions(user: User) -> list[str]:
-    if user.role in (UserRole.DUENO, UserRole.ADMIN):
-        return list(MODULES)
+    if not getattr(user, "is_active", True):
+        return []
 
     default_permissions = DEFAULT_PERMISSIONS.get(user.role, ())
 
